@@ -1,6 +1,7 @@
 import type { Dictionary } from "../types";
 import { authAr } from "./auth-ar";
 import { contentAdminAr } from "./content-admin-ar";
+import { membersAr } from "./members-ar";
 import { membershipAr } from "./membership-ar";
 
 // صياغة أولية من المطوّر للمراجعة (docs/DECISIONS.md D08).
@@ -244,18 +245,19 @@ export const ar: Dictionary = {
   },
   auth: authAr,
   membership: membershipAr,
+  members: membersAr,
   member: {
     title: "منطقة الأعضاء",
-    nav: { account: "الحساب", application: "طلب العضوية" },
+    nav: { account: "الحساب", application: "طلب العضوية", membership: "عضويتي" },
     status: { title: "طلب العضوية", none: "لم تبدأ طلب العضوية بعد.", open: "افتح طلبك", start: "ابدأ طلبك" },
     signedInAs: "مسجّل الدخول باسم",
-    comingNext: "ستظهر هنا حالة عضويتك وبطاقتك وسجل مدفوعاتك عند فتح الدفع.",
+    comingNext: "تجد بطاقتك وحالة عضويتك في «عضويتي»، ومعها سجل مدفوعاتك.",
     profile: { title: "بياناتك", save: "احفظ البيانات", saving: "جارٍ الحفظ…", saved: "تم حفظ البيانات.", language: "لغة الرسائل" },
     password: { title: "تغيير كلمة المرور", lead: "سيتم تسجيل خروج أجهزتك الأخرى.", save: "غيّر كلمة المرور", saving: "جارٍ التغيير…", saved: "تم تغيير كلمة المرور وتسجيل خروج الأجهزة الأخرى." },
   },
   admin: {
     title: "الإدارة",
-    nav: { overview: "نظرة عامة", security: "أمان الدخول", audit: "سجل النشاط", posts: "الأخبار والفعاليات", projects: "المشاريع", partners: "الشركاء", sections: "أقسام الصفحات", media: "الوسائط", applications: "طلبات العضوية", plans: "باقات العضوية" },
+    nav: { overview: "نظرة عامة", security: "أمان الدخول", audit: "سجل النشاط", posts: "الأخبار والفعاليات", projects: "المشاريع", partners: "الشركاء", sections: "أقسام الصفحات", media: "الوسائط", applications: "طلبات العضوية", plans: "باقات العضوية", members: "الأعضاء" },
     roles: { admin: "مسؤول", editor: "محرر محتوى", member: "عضو" },
     welcome: "أهلًا، {name}",
     roleLine: "صلاحيتك",
@@ -287,6 +289,12 @@ export const ar: Dictionary = {
         "media.uploaded": "رفع صورة",
         "media.deleted": "حذف صورة",
         "media.member_photo_uploaded": "رفع صورة عضو",
+        "membership.created": "إنشاء عضوية",
+        "membership.suspended": "تعليق عضوية",
+        "membership.reinstated": "إعادة عضوية",
+        "membership.extended": "تمديد عضوية",
+        "membership.card_reissued": "إعادة إصدار بطاقة",
+        "membership.exported": "تصدير الأعضاء",
         "plan.created": "إضافة باقة عضوية",
         "plan.updated": "تعديل باقة عضوية",
         "application.submitted": "إرسال طلب",

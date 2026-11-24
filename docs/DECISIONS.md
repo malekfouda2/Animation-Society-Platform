@@ -2,6 +2,45 @@
 
 Status as of 2 November 2026: no signed contract, settled amendments or provider selection has been supplied. Malek reports a Society Drive folder containing brand/card assets, but its URL and contents have not yet been supplied or inspected. Local engineering can begin with mocks/synthetic data. This does not confirm signature, payment receipt or commercial kickoff.
 
+## Open questions for the Society (flagged by Malek, 24 November 2026)
+
+Malek will bring the answers after meeting the Society. Suggested defaults are the developer's.
+
+Payments:
+1. Tap merchant account: who opens it and when are sandbox keys available (onboarding documents in the Drive's `Requirements For Payments`).
+2. Whether the Tap account allows saved-card renewals (automatic renewal depends on it).
+3. How the supporting donation (at least SAR 100,000) is paid. Suggested: bank transfer recorded by an administrator.
+4. December payment, January approval: full new year, pay the difference, or count from the payment date.
+
+Renewal rules (D05):
+5. How long before renewal administrators are notified. Suggested 30 days.
+6. Member consent to auto-renewal at first payment, with an option to turn it off. Suggested yes.
+7. When members are warned before a charge. Suggested 14 and 3 days.
+8. Failed renewal: retries and whether membership stays active meanwhile. Suggested 3 retries over 7 days, then expired.
+9. Whether renewal uses a changed fee. Suggested yes, with notice.
+10. Bank reversals (chargebacks): alert administrators or end membership. Suggested alert.
+
+Documents:
+11. NCNP application form (Article 17(1)(ح)), for ordinary and supporting members: a blank copy, who fills it in (applicant or staff), its format (paper, PDF or NCNP portal), and whether it must come before approval. Today the site doesn't collect it.
+12. Re-upload the four damaged PDFs: conflict of interest, whistleblowing, document retention, membership-request procedure.
+13. Terms of use and card-use policy text.
+
+Approvals:
+14. ~~Membership card design~~: **approved by the Society, as reported by Malek on 24 Nov 2026.**
+15. English site content, and Arabic and English wording added after Malek's 23 Nov approval.
+16. Intro films: rights to third-party clips, and English captions.
+17. Keeping member photos and documents permanently.
+
+Conflicts in the Society's documents:
+18. Licence numbers: Ministry of Labour 73739 (About text) versus registration 2189 and decision 74915.
+19. Supporting donation: slide 32 "≤ 100,000" versus Article 10 and slide 33 "not less than" (the site follows the bylaws).
+20. Article 8(4) "closed" membership versus Article 16 listing closed and open benefit.
+21. Spelling copied as written (التمية, الي, المحتوي, "الرسوم المتحرك", "و استهداف", privacy point 9's repeated phrase): may they be corrected.
+
+Before launch:
+22. Official domain: `animation.org.sa` or `AnimationSociety.org.sa`.
+23. Administrators and the emergency contact (D12).
+
 ## Blocking decisions by implementation stage
 
 | ID | Decision | Proposed temporary approach | Needed before |
@@ -126,7 +165,7 @@ Found in the documents and left for the Society (not changed):
 
 1. **Reapplying:** a rejected applicant may apply again six calendar months after the decision. Built: the same application reopens as a draft, and its history is kept.
 2. **Renewal (D04, D05):** renewal is automatic, with no new review. Administrators must be notified in the dashboard before each renewal so they can change the membership or cancel the renewal. **Not built:** this is Stage 4 and depends on the gateway supporting saved-payment charges (D03).
-3. **Supporting membership:** the applicant sends a request, the Society meets them outside the site, and an administrator approves in the dashboard. The member then gets a payment link or pays from the member dashboard. Built up to approval, which requires the administrator to confirm the meeting (recorded in the activity log). **The payment link and checkout are Stage 4.**
+3. **Supporting membership:** the applicant sends a request, the Society meets them outside the site, and an administrator approves in the dashboard. Approval requires confirming the meeting (recorded in the activity log). *Payment timing was changed later the same day: see "Pay-first application".*
 4. **NCNP form fields (Article 17):** flagged; Malek will answer later.
 5. **Card name:** collected in both Arabic and English.
 6. **Minimum age:** 18 for every plan, including student (Malek's decision; the bylaws set no age for students).
@@ -137,7 +176,40 @@ Developer assumptions (reversible):
 - The site's supporting fee is the SAR 600 membership fee, pro-rated like other plans. The donation of at least SAR 100,000 is arranged directly with the Society and is not charged through the site.
 - Supporting applicants must still meet the ordinary-membership conditions on the form (18 or older, six months' earlier membership).
 
+## Card and Stage 5 decisions from Malek (23 November 2026)
+
+1. **Card design:** follow the visual identity guideline, the Visual Supports folder and other Drive material. The design based on the Society's "Special Member" business card was **approved by the Society** (Malek, 24 Nov 2026).
+2. **QR page fields:** member name, member number, membership type, status and expiry date. No photo, email, phone or payment data.
+3. **Member number:** `AS-YYYY-NNNNN`, permanent per member.
+4. **Expiry reminders:** 30, 14 and 3 days before expiry.
+5. **Extending without payment:** administrators may do it, with a required reason in the activity log.
+6. **Card fonts:** Cairo for Arabic and RNS Sanz for English, as the guideline recommends. Malek's instruction is to disregard the RNS Sanz licence question for this use.
+
+Technical notes from the sample: the Drive's `Cairo-Bold.ttf` is rejected by Chrome (empty name table), so the card uses Cairo Black and SemiBold. Cairo draws « » reversed in right-to-left text, so those two marks come from RNS Sanz.
+
+Engineering choices for Stage 5 (developer, reversible):
+- **PDF through headless Chrome,** because Arabic must be shaped correctly. Production must provide Chrome or Chromium.
+- **Worker inside the API package** rather than a separate `apps/worker`, since it only reuses API services.
+- **Payments use `paymentOrders`,** unique per application attempt, so a repeated request can't charge twice.
+- **Card token** is stored as a digest for lookup and sealed with the existing key so the same card can be downloaded again.
+- **Expired or suspended members can't download a card.**
+
+## Pay-first application (Malek, 23 November 2026)
+
+1. The applicant pays while applying. The application is recorded only once paid; staff then approve or reject.
+2. No refund on rejection.
+3. A paid and approved application becomes a membership automatically.
+4. **Every plan pays while applying, including supporting.** Supporting then still needs the external meeting confirmed before approval.
+5. **Reapplying after rejection takes a new fee.**
+6. **No refund on rejection is lawful for a non-profit like the Society,** per Malek (23 Nov 2026).
+
+Developer assumptions (reversible):
+- **Corrections don't take a new fee,** and the paid plan can't be changed.
+- **The fee is pro-rated on the payment date.** The membership runs from approval to 31 December of the approval year, so someone paying in December and approved in January gets that whole new year for the December fee.
+
 ### Decisions still needed for membership (updated 23 November 2026)
+
+- **Year-end applications (flagged by Malek, 23 Nov 2026):** what a member paying in December and approved in January should get. Today they get the whole new year for the December fee.
 
 - The NCNP form's fields (Article 17).
 - **Supporting donation (flagged 23 Nov 2026):** Malek will bring the Society's decision after meeting them. Options: (A) bank transfer recorded by an administrator, recommended because the bank record shows the sender's own account; (B) payment through Tap. Until then nothing about the donation is built, and the public note saying it is arranged directly with the Society remains a developer assumption.

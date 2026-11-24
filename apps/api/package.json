@@ -21,7 +21,9 @@
     "media": "tsx --env-file-if-exists=.env src/cli/media.ts",
     "media:prod": "node --env-file-if-exists=.env dist/cli/media.js",
     "membership": "tsx --env-file-if-exists=.env src/cli/membership.ts",
-    "membership:prod": "node --env-file-if-exists=.env dist/cli/membership.js"
+    "membership:prod": "node --env-file-if-exists=.env dist/cli/membership.js",
+    "worker": "tsx --env-file-if-exists=.env src/worker.ts",
+    "worker:prod": "node --env-file-if-exists=.env dist/worker.js"
   },
   "dependencies": {
     "@as/contracts": "0.0.0",
@@ -32,6 +34,7 @@
     "otplib": "13.5.0",
     "pino": "10.4.0",
     "pino-http": "11.0.0",
+    "playwright-core": "1.58.2",
     "qrcode": "1.5.4",
     "sharp": "0.35.5",
     "zod": "4.6.7"

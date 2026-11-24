@@ -1,7 +1,7 @@
 # Project progress
 
 Status: Stage 1 done. Design checkpoint redone as a full "night studio" redesign after Malek named mbvision-kw.com as the design reference (5 Nov 2026); homepage sections below the hero redesigned individually on 8 Nov 2026. Awaiting Malek's design review.
-Current stage: Stage 3 (applications and review). Built with demo plans on 15 Nov 2026; on 19 Nov 2026 the whole site was revisited against the Society's bylaws and 2026 profile, which replaced the demo plans with the Society's own (see "Site revisit" below). Malek's Stage 3 decisions were applied on 23 Nov 2026; only the NCNP form fields remain open. Stage 2's engineering is done, but Stage 2 itself closes only after Malek's design review (D-A03). Stage 3 is committed on branch `stage-3-applications` (not pushed or merged to `main`).
+Current stage: Stage 5 built as far as possible before payments; Stage 4 waits on Tap keys. Earlier: Stage 3 (applications and review). Built with demo plans on 15 Nov 2026; on 19 Nov 2026 the whole site was revisited against the Society's bylaws and 2026 profile, which replaced the demo plans with the Society's own (see "Site revisit" below). Malek's Stage 3 decisions were applied on 23 Nov 2026; only the NCNP form fields remain open. Stage 2's engineering is done, but Stage 2 itself closes only after Malek's design review (D-A03). Stage 3 is committed on branch `stage-3-applications` (not pushed or merged to `main`).
 Approved kickoff date: not supplied.
 Signed contract: not supplied.
 
@@ -17,6 +17,58 @@ Signed contract: not supplied.
 - Stage 2 engineering: accounts, publishing, media (10–11 November).
 - Stage 3 with demo plans: plans, applications, review workflow (15 November).
 - Site revisited against the Society's bylaws and 2026 profile: content, people, initiatives, partners, membership rules and policies (19 November).
+
+## Stage 5 close-out before payments, 24 November 2026
+
+- **Card design approved** by the Society (reported by Malek).
+- **Worker crash test** (dev database, synthetic member, removed afterwards): a lease left by a dead worker blocks new passes until it expires (10 minutes); the next worker then sends the reminder once; repeat runs and a SIGKILLed long-running worker send nothing more.
+- **Dev cleanup:** the one application approved before the pay-first change (`demo.member@example.test`, unpaid, no membership) was deleted with its 2 history events. The account is kept and can apply again.
+- **Society questions** (23) are flagged in DECISIONS "Open questions for the Society".
+- Stage 5 can't close until a Tap sandbox payment runs the full journey (renewal action and real payment history too).
+
+## Pay-first application flow, 23 November 2026
+
+Malek's correction: the applicant pays while applying, the application is recorded only once paid, staff then approve or reject, and rejection gets no refund. Not committed (branch `stage-5-portal-cards`).
+
+Built:
+- **Standard plans:** fill in, accept the no-refund statement, pay, then the application is submitted. Approval creates the membership in one transaction. Corrections don't pay again, and the paid plan can't be changed.
+- **Supporting plan:** pays while applying too (Malek's follow-up). Approval still needs the external meeting confirmed.
+- **Simulated payment button:** development only (`PAYMENT_MODE=mock`, never production). It writes a real `paymentOrders` record marked simulated, and the membership carries the test stamp. It replaces the `dev-grant` command, which is removed.
+- **Rejection:** the order stays, no membership is created, and the email says the fee isn't refunded. Reapplying after six months takes a new fee.
+- **Copy:** public journey and FAQ, form, emails, admin and portal now describe this order. The portal shows payment history.
+
+Verification:
+- `npm run check`: exit 0 (contracts 22, API 25, web 12, build). `npm run test:integration`: 51/51. `npm audit`: 0 vulnerabilities.
+- Browser (Chrome, dev servers, synthetic accounts removed afterwards): 25 checks passed across standard, rejected and supporting journeys, the real card and QR, Arabic and public copy.
+- Dev data: one application from before this change is approved and unpaid. It has no membership and no way to pay; it was left untouched.
+
+Open: see DECISIONS "Pay-first application". Tap itself is not built.
+
+## Stage 5 before payments, 23 November 2026
+
+Asked for: start Stage 5 before Stage 4. Built on branch `stage-5-portal-cards`. Not committed. Stage 5 can't close until Tap works, because its exit test is a real member-to-payment-to-card journey.
+
+Built:
+- **Membership records:** `memberships`, append-only `membershipPeriods` (unique on source), yearly member numbers `AS-YYYY-NNNNN`. Status is computed at request time, with suspension separate from dates.
+- **Test memberships:** first built with a `dev-grant` command, since replaced by the simulated payment button (see above). They are stamped as samples on the card, portal, admin and verification page.
+- **Member portal:** `/member/membership` with status, dates, card download and an empty payment history.
+- **PDF card:** the approved-pending sample design, drawn by headless Chrome (`playwright-core`) with member text escaped, a strict content policy and all network blocked.
+- **QR verification:** `/verify/<token>` shows name, number, type, status and expiry only. Rate-limited, never cached. Reissue revokes old tokens.
+- **Admin:** `/admin/members` list, search, counts, CSV export (formula-safe, no phone or payment data); detail with suspend, reinstate, extend and reissue, each with a required reason and history.
+- **Worker:** `npm run worker -w @as/api` sends 30/14/3-day reminders and retries stuck emails, under a lease. It lives in the API package instead of a separate `apps/worker`, and `npm run dev` doesn't start it.
+
+Verification:
+- `npm run check`: exit 0 (contracts 22, API 25, web 12, build). `npm audit`: 0 vulnerabilities.
+- `npm run test:integration`: 51/51, including access rules, concurrent actions, reissue revocation, expiry, CSV injection, reminder dedupe and lease takeover.
+- Browser (Chrome, dev servers, synthetic accounts removed afterwards): 27 checks passed across the portal, real PDF download, QR decode, verification, suspend, reinstate, extend, reissue and export, in Arabic and English, with no sideways scrolling at 390 px on the screens measured.
+- `npm run worker -- --once`: ran with nothing due.
+
+Not done or not verified:
+- Real payment history, renewal action, and the full journey with Tap.
+- Malek's approval of the card design; a phone scan and a physical print test.
+- A deliberate kill-and-restart test of the worker (repeat runs and lease takeover are tested).
+- Production needs Chrome or Chromium (`CARD_CHROME_PATH`) and the git-ignored RNS Sanz files, or English falls back to Cairo and « » draw reversed.
+- The final alignment change to member numbers passed the build but wasn't re-viewed in the browser. New Arabic wording is a draft (D08).
 
 ## Stage 3 decisions applied, 23 November 2026
 

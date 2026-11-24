@@ -157,9 +157,10 @@ export interface Dictionary {
   policiesPage: { title: string; lead: string; pending: EmptyCopy; documents: { title: string; lead: string; meta: string } };
   auth: AuthDict;
   membership: MembershipDict;
+  members: MembersDict;
   member: {
     title: string;
-    nav: { account: string; application: string };
+    nav: { account: string; application: string; membership: string };
     status: { title: string; none: string; open: string; start: string };
     signedInAs: string;
     comingNext: string;
@@ -168,7 +169,7 @@ export interface Dictionary {
   };
   admin: {
     title: string;
-    nav: { overview: string; security: string; audit: string; posts: string; projects: string; partners: string; sections: string; media: string; applications: string; plans: string };
+    nav: { overview: string; security: string; audit: string; posts: string; projects: string; partners: string; sections: string; media: string; applications: string; plans: string; members: string };
     roles: { admin: string; editor: string; member: string };
     welcome: string;
     roleLine: string;
@@ -339,7 +340,53 @@ export interface ContentAdminDict {
 }
 
 type AppState = "draft" | "submitted" | "needs_changes" | "approved" | "rejected";
-type AppAction = "submitted" | "resubmitted" | "changes_requested" | "approved" | "rejected" | "reapplied";
+type AppAction = "submitted" | "resubmitted" | "changes_requested" | "approved" | "rejected" | "reapplied" | "paid";
+
+type MemberStatus = "active" | "expired" | "suspended";
+
+/** The member's portal, public QR verification and staff member records (Stage 5). */
+export interface MembersDict {
+  states: Record<MemberStatus, string>;
+  testStamp: string;
+  testNote: string;
+  errors: Record<"required" | "too_long" | "date" | "extend_after" | "conflict" | "forbidden" | "session_ended" | "network" | "rate_limited" | "failed", string>;
+  portal: {
+    title: string; lead: string;
+    none: { title: string; body: string; action: string };
+    number: string; plan: string; from: string; until: string; daysLeft: string; nameAr: string; nameEn: string;
+    statusBody: Record<MemberStatus, string>;
+    cardTitle: string; cardLead: string; download: string; cardBlocked: string;
+    paymentsTitle: string; paymentsEmpty: string; paymentLine: string; simulated: string;
+  };
+  verify: {
+    title: string; checking: string;
+    statusBody: Record<MemberStatus, string>;
+    number: string; name: string; plan: string; until: string;
+    notFound: { title: string; body: string };
+    limited: { title: string; body: string };
+    failed: { title: string; body: string; retry: string };
+    note: string;
+  };
+  admin: {
+    title: string; lead: string; search: string; searchHint: string; searchButton: string; clear: string; filters: string; export: string;
+    tabs: Record<"all" | MemberStatus, string>;
+    number: string; name: string; plan: string; status: string; until: string;
+    empty: { title: string; body: string };
+    noMatch: { title: string; body: string };
+    page: string; previous: string; next: string; total: string;
+    back: string; details: string; email: string; from: string; daysLeft: string; cardVersion: string; suspendedFor: string;
+    periods: string; history: string; noHistory: string; by: string; server: string;
+    sources: Record<"extension" | "payment", string>;
+    actions: Record<"created" | "suspended" | "reinstated" | "extended" | "card_reissued", string>;
+    manage: string; manageLead: string;
+    suspend: string; reinstate: string; extend: string; reissue: string;
+    reason: string; reasonHint: string; untilLabel: string; untilHint: string;
+    confirm: Record<"suspend" | "reinstate" | "extend" | "reissue", string>;
+    warn: Record<"suspend" | "reinstate" | "extend" | "reissue", string>;
+    done: Record<"suspend" | "reinstate" | "extend" | "reissue", string>;
+    working: string; cancel: string;
+  };
+}
 
 /** Membership plans, the member's application and staff review (Stage 3). */
 export interface MembershipDict {
@@ -354,7 +401,7 @@ export interface MembershipDict {
   errors: Record<
     "required" | "too_long" | "phone" | "plan" | "plan_unavailable" | "photo" | "media_type" | "media_unreadable" | "media_small" | "media_too_large"
     | "price" | "duration" | "slug" | "slug_taken" | "conflict" | "locked" | "rate_limited" | "session_ended" | "forbidden" | "network" | "failed"
-    | "date" | "age" | "student_proof" | "prior_membership" | "month" | "name_ar" | "name_en" | "meeting",
+    | "date" | "age" | "student_proof" | "prior_membership" | "month" | "name_ar" | "name_en" | "meeting" | "no_refund" | "payment_required" | "plan_locked",
     string
   >;
   optional: string;
@@ -363,6 +410,7 @@ export interface MembershipDict {
     title: string;
     lead: string;
     steps: readonly [string, string, string, string];
+    payTitle: string; payLead: string; noRefund: string; payAndSend: string; paying: string; devPayNote: string; payClosed: string; paidLine: string; simulated: string;
     stepsLabel: string;
     plan: string;
     noPlans: { title: string; body: string };
@@ -411,6 +459,7 @@ export interface MembershipDict {
       submittedPlan: string; draftPlan: string; noPlan: string;
       history: string; noHistory: string; by: string; applicant: string; server: string;
       decide: string; decideLead: string;
+      paymentRow: string; paidValue: string; notPaid: string; simulated: string; reasonHintPaid: string;
       approve: string; approving: string; approveLead: string; meetingConfirm: string; meetingHint: string;
       requestChanges: string; requesting: string; messageLabel: string; messageHint: string; sendRequest: string;
       reject: string; rejecting: string; reasonLabel: string; reasonHint: string; confirmReject: string;

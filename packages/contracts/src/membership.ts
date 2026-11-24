@@ -22,7 +22,8 @@ export type Specialization = (typeof SPECIALIZATIONS)[number];
 /**
  * Review states (docs/ARCHITECTURE.md): draft -> submitted -> needs_changes -> submitted;
  * submitted -> approved | rejected; rejected -> draft once REAPPLY_WAIT_MONTHS have passed (Malek, 23 Nov 2026).
- * Approval is not payment and not membership.
+ * Every plan is paid while applying: the application is recorded only once paid, and the fee isn't
+ * refunded on rejection (Malek, 23 Nov 2026).
  */
 export const APPLICATION_STATES = ["draft", "submitted", "needs_changes", "approved", "rejected"] as const;
 export type ApplicationState = (typeof APPLICATION_STATES)[number];
@@ -30,7 +31,7 @@ export type ApplicationState = (typeof APPLICATION_STATES)[number];
 /** States in which the applicant may change the application. */
 export const EDITABLE_STATES: readonly ApplicationState[] = ["draft", "needs_changes"];
 
-export const APPLICATION_ACTIONS = ["submitted", "resubmitted", "changes_requested", "approved", "rejected", "reapplied"] as const;
+export const APPLICATION_ACTIONS = ["submitted", "resubmitted", "changes_requested", "approved", "rejected", "reapplied", "paid"] as const;
 export type ApplicationAction = (typeof APPLICATION_ACTIONS)[number];
 
 export const PLAN_LIMITS = { name: 80, summary: 400, eligibility: 600, priceMinor: 10_000_000, durationMonths: 120, minAge: 120, priorMonths: 120 } as const;
@@ -64,7 +65,7 @@ export const planRulesSchema = z
     priorMembershipMonths: z.number().int().min(0).max(PLAN_LIMITS.priorMonths).default(0),
     /** Articles 9 and 10: attends and votes in the General Assembly. Shown to applicants. */
     generalAssembly: z.boolean().default(false),
-    /** Supporting membership: the application is a request, approved only after an external meeting. */
+    /** Supporting membership: paid while applying like every plan, approved only after an external meeting. */
     byRequest: z.boolean().default(false),
   })
   .strict();
@@ -186,6 +187,8 @@ export const saveApplicationSchema = z
   .strict();
 export type SaveApplicationInput = z.infer<typeof saveApplicationSchema>;
 export const applicationVersionSchema = z.object({ version: z.number().int().min(0) }).strict();
+/** Paying requires accepting that the fee isn't refunded if the application is rejected. */
+export const simulatePaymentSchema = z.object({ version: z.number().int().min(0), acceptNoRefund: z.literal(true) }).strict();
 
 /**
  * What must be filled in before an application can be submitted (field -> message keys). `rules`
@@ -256,6 +259,16 @@ export type ApplicationEvent = z.infer<typeof applicationEventSchema>;
 
 export const photoSchema = z.object({ id: z.string(), width: z.number(), height: z.number() });
 
+export const applicationPaymentSchema = z.object({
+  amountMinor: z.number(),
+  currency: z.enum(CURRENCIES),
+  months: z.number(),
+  paidAt: z.string(),
+  /** Development-only payment: no real money moved. */
+  simulated: z.boolean(),
+});
+export type ApplicationPayment = z.infer<typeof applicationPaymentSchema>;
+
 /** The applicant's own view of their application. */
 export const memberApplicationSchema = z.object({
   id: z.string(),
@@ -273,16 +286,19 @@ export const memberApplicationSchema = z.object({
   submittedAt: z.string().nullable(),
   decidedAt: z.string().nullable(),
   history: z.array(applicationEventSchema),
-  /** Approved: the only state from which paid activation may start (Stage 4). */
-  canPay: z.boolean(),
+  /** The recorded payment for this application attempt, if any. */
+  payment: applicationPaymentSchema.nullable(),
   /** Rejected: when the applicant may apply again. */
   reapplyAt: z.string().nullable(),
   canReapply: z.boolean(),
-  /** Once approved: what paying now would cost (months left in the financial year) and when it ends. */
-  due: z.object({ amountMinor: z.number(), months: z.number(), periodEnd: z.string(), currency: z.enum(CURRENCIES) }).nullable(),
 });
 export type MemberApplication = z.infer<typeof memberApplicationSchema>;
-export const memberApplicationResponseSchema = z.object({ application: memberApplicationSchema.nullable(), plans: z.array(publicPlanSchema) });
+export const memberApplicationResponseSchema = z.object({
+  application: memberApplicationSchema.nullable(),
+  plans: z.array(publicPlanSchema),
+  /** Development only: the simulated payment button is available. */
+  simulatedPayments: z.boolean(),
+});
 
 export const adminApplicationRowSchema = z.object({
   id: z.string(),
@@ -323,7 +339,7 @@ export const adminApplicationEventSchema = applicationEventSchema.extend({
   actorEmail: z.string().nullable(),
 });
 
-export const adminApplicationSchema = memberApplicationSchema.omit({ history: true, canPay: true, due: true, reapplyAt: true, canReapply: true }).extend({
+export const adminApplicationSchema = memberApplicationSchema.omit({ history: true, reapplyAt: true, canReapply: true }).extend({
   email: z.string(),
   accountName: z.string(),
   /** The plan currently chosen in the draft, for staff reading a draft that was never submitted. */

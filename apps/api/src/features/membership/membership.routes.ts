@@ -3,6 +3,7 @@ import {
   MEDIA_TYPES,
   applicationListQuerySchema,
   applicationVersionSchema,
+  simulatePaymentSchema,
   approveSchema,
   createPlanSchema,
   rejectSchema,
@@ -59,7 +60,7 @@ export function accountApplicationRouter({ service, media, publicOrigin }: Membe
 
   router.get("/account/application", async (req, res) => {
     const auth = authOf(req);
-    res.json({ application: await service.mine(auth), plans: await service.publicPlans() });
+    res.json({ application: await service.mine(auth), plans: await service.publicPlans(), simulatedPayments: service.simulatedPayments });
   });
   router.put("/account/application", async (req, res) => {
     res.json(await service.save(authOf(req), saveApplicationSchema.parse(req.body)));
@@ -70,6 +71,12 @@ export function accountApplicationRouter({ service, media, publicOrigin }: Membe
     res.json(await service.submit(auth, applicationVersionSchema.parse(req.body).version));
   });
 
+  /** Development only: the service answers 404 unless simulated payments are on. */
+  router.post("/account/application/simulate-payment", async (req, res) => {
+    const auth = authOf(req);
+    if (!allowSubmit(auth.userId)) throw new HttpError("rate_limited", "Too many attempts; try again later");
+    res.json(await service.simulatePayment(auth, simulatePaymentSchema.parse(req.body).version));
+  });
   router.post("/account/application/reapply", async (req, res) => {
     const auth = authOf(req);
     if (!allowSubmit(auth.userId)) throw new HttpError("rate_limited", "Too many attempts; try again later");

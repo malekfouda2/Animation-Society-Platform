@@ -87,6 +87,22 @@ const applicationSchema = new Schema(
       studentProofId: { type: Schema.Types.ObjectId, ref: "MediaAsset", default: null },
       memberSince: { type: String, default: "", maxlength: 7 },
     },
+    /** The payment for the current attempt. Cleared when a rejected applicant reapplies. */
+    payment: {
+      type: new Schema(
+        {
+          orderId: { type: Schema.Types.ObjectId, required: true, ref: "PaymentOrder" },
+          amountMinor: { type: Number, required: true },
+          currency: { type: String, required: true, enum: CURRENCIES },
+          months: { type: Number, required: true },
+          paidAt: { type: Date, required: true },
+          simulated: { type: Boolean, required: true },
+        },
+        { _id: false },
+      ),
+      default: null,
+    },
+    paymentAttempt: { type: Number, required: true, default: 0 },
     /** Latest correction request or rejection reason (also kept in the history). */
     staffMessage: { type: String, default: null, maxlength: 1000 },
     submittedAt: { type: Date, default: null },

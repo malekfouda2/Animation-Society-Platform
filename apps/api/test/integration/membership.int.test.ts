@@ -10,7 +10,9 @@ import { User } from "../../src/features/auth/auth.models.js";
 import { hashPassword } from "../../src/features/auth/secrets.js";
 import { createMailer, localInboxTransport } from "../../src/features/email/email.service.js";
 import { createMembershipService } from "../../src/features/membership/membership.service.js";
+import { Membership } from "../../src/features/members/members.models.js";
 import { ApplicationEvent } from "../../src/features/membership/membership.models.js";
+import { PaymentOrder } from "../../src/features/payments/payment.model.js";
 import { ORIGIN, buildApp, connectFresh, lastEmail, testClock, testUri } from "./helpers.js";
 
 const uri = testUri("animation_society_it_membership");
@@ -39,6 +41,7 @@ describe.skipIf(!uri)("membership plans and application review (integration)", (
   let planId = "";
   let hiddenPlanId = "";
 
+  const pay = (agent: Agent, version: number) => send(agent, "post", "/account/application/simulate-payment", { version, acceptNoRefund: true });
   const send = (agent: Agent, method: "post" | "patch" | "put" | "delete", path: string, body?: object) =>
     agent[method](`/api/v1${path}`).set("Origin", ORIGIN).send(body);
   const photo = async () => sharp({ create: { width: 300, height: 400, channels: 3, background: { r: 40, g: 120, b: 200 } } }).jpeg().toBuffer();
@@ -120,7 +123,7 @@ describe.skipIf(!uri)("membership plans and application review (integration)", (
 
     const draft = await send(alice, "put", "/account/application", { version: -1, planId: "", answers: EMPTY_ANSWERS }).expect(200);
     expect(draft.body.status).toBe("draft");
-    const incomplete = await send(alice, "post", "/account/application/submit", { version: 0 }).expect(400);
+    const incomplete = await pay(alice, 0).expect(400);
     expect(Object.keys(incomplete.body.error.fields).sort()).toEqual(["answers.city", "answers.fullName", "answers.fullNameEn", "answers.phone", "answers.photoId", "answers.specialization", "planId"]);
 
     // Someone else's photo can't be attached.
@@ -130,11 +133,17 @@ describe.skipIf(!uri)("membership plans and application review (integration)", (
     const own = await alice.post("/api/v1/account/photo").set("Origin", ORIGIN).set("Content-Type", "image/jpeg").send(await photo()).expect(201);
     const saved = await send(alice, "put", "/account/application", { version: 0, planId, answers: complete(own.body.id) }).expect(200);
     await send(alice, "put", "/account/application", { version: 0, planId, answers: complete(own.body.id) }).expect(409);
-    const submitted = await send(alice, "post", "/account/application/submit", { version: saved.body.version }).expect(200);
+    // No fee, no application: a standard plan can't skip payment or its no-refund acceptance.
+    expect((await send(alice, "post", "/account/application/submit", { version: saved.body.version }).expect(409)).body.error.fields).toEqual({ payment: ["payment_required"] });
+    await send(alice, "post", "/account/application/simulate-payment", { version: saved.body.version }).expect(400);
+    await send(alice, "post", "/account/application/simulate-payment", { version: saved.body.version, acceptNoRefund: false }).expect(400);
+    const submitted = await pay(alice, saved.body.version).expect(200);
+    expect(submitted.body.payment).toMatchObject({ amountMinor: proratedFee(1000, clock.now()).amountMinor, currency: "SAR", simulated: true });
+    await pay(alice, submitted.body.version).expect(409);
+    expect(await PaymentOrder.countDocuments({ applicationId: submitted.body.id })).toBe(1);
     expect(submitted.body.status).toBe("submitted");
     expect(submitted.body.plan.priceMinor).toBe(1000);
     expect(submitted.body.answers.phone).toBe("+966500000000");
-    expect(submitted.body.canPay).toBe(false);
     expect((await lastEmail("alice@example.test")).subject).toBe("We received your membership application");
 
     // Locked while under review.
@@ -171,11 +180,16 @@ describe.skipIf(!uri)("membership plans and application review (integration)", (
     const mine = await alice.get("/api/v1/account/application").expect(200);
     expect(mine.body.application.staffMessage).toBe("Please use a clearer photo.");
 
-    // Correct and resubmit: the snapshot takes the plan as it is now.
+    // Paid: the plan can't be swapped.
+    const other = await send(alice, "put", "/account/application", { version: mine.body.application.version, planId: hiddenPlanId, answers: complete(own.body.id) }).expect(400);
+    expect(other.body.error.fields).toEqual({ planId: ["plan_locked"] });
+
+    // Correct and resubmit with no second payment: the application keeps the plan it paid for.
     const fixed = await send(alice, "put", "/account/application", { version: mine.body.application.version, planId, answers: { ...complete(own.body.id), city: "Jeddah" } }).expect(200);
     const resubmitted = await send(alice, "post", "/account/application/submit", { version: fixed.body.version }).expect(200);
     expect(resubmitted.body.status).toBe("submitted");
-    expect(resubmitted.body.plan.priceMinor).toBe(2000);
+    expect(resubmitted.body.plan.priceMinor).toBe(1000);
+    expect(await PaymentOrder.countDocuments({ applicationId: id })).toBe(1);
     expect(resubmitted.body.staffMessage).toBeNull();
     expect((await lastEmail("alice@example.test")).subject).toBe("We received your updated application");
 
@@ -193,39 +207,46 @@ describe.skipIf(!uri)("membership plans and application review (integration)", (
     expect((await lastEmail("alice@example.test")).subject).toBe("Your membership application is approved");
 
     const detail = await admin.get(`/api/v1/admin/applications/${id}`).expect(200);
-    expect(detail.body.history.map((e: { action: string }) => e.action)).toEqual(["submitted", "changes_requested", "resubmitted", "approved"]);
-    expect(detail.body.history[1].actorEmail).toBe("admin@example.test");
+    expect(detail.body.history.map((e: { action: string }) => e.action)).toEqual(["paid", "submitted", "changes_requested", "resubmitted", "approved"]);
+    expect(detail.body.history[2].actorEmail).toBe("admin@example.test");
     expect(await ApplicationEvent.countDocuments({ action: "approved" })).toBe(1);
     expect(await AuditEvent.countDocuments({ action: "application.approved", targetId: id })).toBe(1);
 
     // Decided: neither side can change it now.
     await send(admin, "post", `/admin/applications/${id}/reject`, { version: a.body.version, reason: "Late." }).expect(409);
     const approved = await alice.get("/api/v1/account/application").expect(200);
-    expect(approved.body.application.canPay).toBe(true);
+    // Paid and approved: exactly one membership, active.
+    const membership = await alice.get("/api/v1/account/membership").expect(200);
+    expect(membership.body.membership).toMatchObject({ status: "active", test: true });
+    expect(membership.body.payments).toHaveLength(1);
+    expect(await Membership.countDocuments({ applicationId: id })).toBe(1);
     await send(alice, "post", "/account/application/submit", { version: approved.body.application.version }).expect(409);
   });
 
   it("records a rejection with its reason, and only approval opens payment", async () => {
     const own = await bob.post("/api/v1/account/photo").set("Origin", ORIGIN).set("Content-Type", "image/jpeg").send(await photo()).expect(201);
     const saved = await send(bob, "put", "/account/application", { version: -1, planId, answers: complete(own.body.id) }).expect(200);
-    const sub = await send(bob, "post", "/account/application/submit", { version: saved.body.version }).expect(200);
-
-    const gate = createMembershipService({ mailer: createMailer(localInboxTransport), publicOrigin: ORIGIN, photos: { ownPhoto: () => Promise.resolve(null) } });
+    const gate = createMembershipService({ mailer: createMailer(localInboxTransport), publicOrigin: ORIGIN, photos: { ownPhoto: (_u, pid) => Promise.resolve({ id: pid, width: 1, height: 1 }) }, memberships: { activate: () => Promise.resolve() } });
     const bobId = String((await User.findOne({ email: "bob@example.test" }).lean())?._id);
+    expect((await gate.checkoutEligibility(bobId)).plan.key).toBe("test-plan");
+    const sub = await pay(bob, saved.body.version).expect(200);
     await expect(gate.checkoutEligibility(bobId)).rejects.toMatchObject({ code: "forbidden" });
 
     const rejected = await send(admin, "post", `/admin/applications/${sub.body.id}/reject`, { version: sub.body.version, reason: "Not eligible for this plan." }).expect(200);
     expect(rejected.body.status).toBe("rejected");
-    expect((await lastEmail("bob@example.test")).text).toContain("Not eligible for this plan.");
+    const rejectionEmail = (await lastEmail("bob@example.test")).text;
+    expect(rejectionEmail).toContain("Not eligible for this plan.");
+    expect(rejectionEmail).toContain("not refunded");
+    // No refund: the paid order stays, and no membership exists.
+    expect(await PaymentOrder.countDocuments({ applicationId: sub.body.id, status: "succeeded" })).toBe(1);
+    expect((await bob.get("/api/v1/account/membership").expect(200)).body.membership).toBeNull();
     const view = await bob.get("/api/v1/account/application").expect(200);
     expect(view.body.application.staffMessage).toBe("Not eligible for this plan.");
-    expect(view.body.application.canPay).toBe(false);
     await send(bob, "put", "/account/application", { version: view.body.application.version, planId, answers: complete(own.body.id) }).expect(409);
     await expect(gate.checkoutEligibility(bobId)).rejects.toMatchObject({ code: "forbidden" });
 
     const aliceId = String((await User.findOne({ email: "alice@example.test" }).lean())?._id);
-    const ok = await gate.checkoutEligibility(aliceId);
-    expect(ok.plan.priceMinor).toBe(2000);
+    await expect(gate.checkoutEligibility(aliceId)).rejects.toMatchObject({ code: "forbidden" });
 
     const counts = (await admin.get("/api/v1/admin/applications?status=all").expect(200)).body.counts;
     expect(counts).toMatchObject({ approved: 1, rejected: 1, submitted: 0 });
@@ -246,7 +267,7 @@ describe.skipIf(!uri)("membership plans and application review (integration)", (
 
     // Too young, no proof of study, and a membership that started this month.
     const draft = await send(carol, "put", "/account/application", { version: -1, planId: ruled, answers: { ...EMPTY_ANSWERS, ...complete(own.body.id), birthDate: yearsAgo(10), memberSince: monthsAgo(0) } }).expect(200);
-    const refused = await send(carol, "post", "/account/application/submit", { version: draft.body.version }).expect(400);
+    const refused = await pay(carol, draft.body.version).expect(400);
     expect(refused.body.error.fields).toEqual({ "answers.birthDate": ["age"], "answers.studentProofId": ["student_proof"], "answers.memberSince": ["prior_membership"] });
 
     // Someone else's upload can't be used as the proof.
@@ -256,17 +277,15 @@ describe.skipIf(!uri)("membership plans and application review (integration)", (
 
     const proof = await carol.post("/api/v1/account/photo").set("Origin", ORIGIN).set("Content-Type", "image/jpeg").send(await photo()).expect(201);
     const fixed = await send(carol, "put", "/account/application", { version: draft.body.version, planId: ruled, answers: { ...EMPTY_ANSWERS, ...complete(own.body.id), birthDate: yearsAgo(30), memberSince: monthsAgo(6), studentProofId: proof.body.id } }).expect(200);
-    const sent = await send(carol, "post", "/account/application/submit", { version: fixed.body.version }).expect(200);
+    const sent = await pay(carol, fixed.body.version).expect(200);
     expect(sent.body.plan.rules).toEqual(rules);
-    expect(sent.body.due).toBeNull();
 
-    // Staff see the proof; once approved, the amount due is the yearly fee for the months left.
+    // Staff see the proof; the fee paid was the yearly fee for the months left.
     const seen = await admin.get(`/api/v1/admin/applications/${sent.body.id as string}`).expect(200);
     expect(seen.body.studentProof.id).toBe(proof.body.id);
     await send(admin, "post", `/admin/applications/${sent.body.id as string}/approve`, { version: seen.body.version }).expect(200);
     const mine = await carol.get("/api/v1/account/application").expect(200);
-    const expected = proratedFee(PLAN.priceMinor, clock.now());
-    expect(mine.body.application.due).toEqual({ ...expected, currency: "SAR" });
+    expect(mine.body.application.payment.amountMinor).toBe(proratedFee(PLAN.priceMinor, clock.now()).amountMinor);
   });
 
   it("requires a confirmed meeting before approving a by-request plan", async () => {
@@ -274,15 +293,19 @@ describe.skipIf(!uri)("membership plans and application review (integration)", (
     const created = await send(admin, "post", "/admin/plans", { ...PLAN, key: "request-plan", rules: { minAge: 0, studentProof: false, priorMembershipMonths: 0, generalAssembly: true, byRequest: true } }).expect(201);
     const own = await dana.post("/api/v1/account/photo").set("Origin", ORIGIN).set("Content-Type", "image/jpeg").send(await photo()).expect(201);
     const saved = await send(dana, "put", "/account/application", { version: -1, planId: created.body.id, answers: { ...EMPTY_ANSWERS, ...complete(own.body.id) } }).expect(200);
-    const sent = await send(dana, "post", "/account/application/submit", { version: saved.body.version }).expect(200);
+    // Supporting pays while applying too.
+    await send(dana, "post", "/account/application/submit", { version: saved.body.version }).expect(409);
+    const sent = await pay(dana, saved.body.version).expect(200);
+    expect(sent.body.payment.amountMinor).toBe(proratedFee(PLAN.priceMinor, clock.now()).amountMinor);
     const id = sent.body.id as string;
 
     const refused = await send(admin, "post", `/admin/applications/${id}/approve`, { version: sent.body.version }).expect(400);
     expect(refused.body.error.fields).toEqual({ meetingConfirmed: ["meeting"] });
-    expect((await dana.get("/api/v1/account/application").expect(200)).body.application.canPay).toBe(false);
+    expect((await dana.get("/api/v1/account/membership").expect(200)).body.membership).toBeNull();
 
     await send(admin, "post", `/admin/applications/${id}/approve`, { version: sent.body.version, meetingConfirmed: true }).expect(200);
-    expect((await dana.get("/api/v1/account/application").expect(200)).body.application.canPay).toBe(true);
+    expect((await dana.get("/api/v1/account/membership").expect(200)).body.membership).toMatchObject({ status: "active", test: true });
+    expect(await PaymentOrder.countDocuments({ applicationId: id })).toBe(1);
     const logged = await AuditEvent.findOne({ action: "application.approved", targetId: id }).lean();
     expect(logged?.meta).toMatchObject({ meetingConfirmed: true });
   });
@@ -291,7 +314,7 @@ describe.skipIf(!uri)("membership plans and application review (integration)", (
     const erin = await account("erin@example.test", "member");
     const own = await erin.post("/api/v1/account/photo").set("Origin", ORIGIN).set("Content-Type", "image/jpeg").send(await photo()).expect(201);
     const saved = await send(erin, "put", "/account/application", { version: -1, planId, answers: { ...EMPTY_ANSWERS, ...complete(own.body.id) } }).expect(200);
-    const sent = await send(erin, "post", "/account/application/submit", { version: saved.body.version }).expect(200);
+    const sent = await pay(erin, saved.body.version).expect(200);
     const rejected = await send(admin, "post", `/admin/applications/${sent.body.id as string}/reject`, { version: sent.body.version, reason: "Not yet." }).expect(200);
     expect((await lastEmail("erin@example.test")).text).toContain("six months");
 
@@ -301,14 +324,14 @@ describe.skipIf(!uri)("membership plans and application review (integration)", (
     await send(erin, "post", "/account/application/reapply", { version: waiting.version }).expect(409);
     await bob.post("/api/v1/account/application/reapply").send({ version: 0 }).expect(403);
 
-    const later = createMembershipService({ mailer: createMailer(localInboxTransport), publicOrigin: ORIGIN, photos: { ownPhoto: () => Promise.resolve(null) }, now: () => new Date(new Date(waiting.reapplyAt as string).getTime() + 1000) });
+    const later = createMembershipService({ mailer: createMailer(localInboxTransport), publicOrigin: ORIGIN, photos: { ownPhoto: () => Promise.resolve(null) }, memberships: { activate: () => Promise.resolve() }, now: () => new Date(new Date(waiting.reapplyAt as string).getTime() + 1000) });
     const user = await User.findOne({ email: "erin@example.test" }).lean();
     const auth = { userId: String(user?._id), email: "erin@example.test" } as Parameters<typeof later.reapply>[0];
     await expect(later.reapply(auth, waiting.version - 1)).rejects.toMatchObject({ code: "conflict" });
     const reopened = await later.reapply(auth, waiting.version as number);
-    expect(reopened).toMatchObject({ status: "draft", staffMessage: null, plan: null, reapplyAt: null, canReapply: false, canPay: false });
+    expect(reopened).toMatchObject({ status: "draft", payment: null, staffMessage: null, plan: null, reapplyAt: null, canReapply: false });
     expect(reopened.answers.city).toBe("Riyadh");
-    expect(reopened.history.map((e) => e.action)).toEqual(["submitted", "rejected", "reapplied"]);
+    expect(reopened.history.map((e) => e.action)).toEqual(["paid", "submitted", "rejected", "reapplied"]);
     await expect(later.reapply(auth, reopened.version)).rejects.toMatchObject({ code: "conflict" });
   });
 });

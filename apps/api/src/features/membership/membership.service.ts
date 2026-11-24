@@ -29,6 +29,7 @@ import type { AuthenticatedSession } from "../auth/auth.service.js";
 import { User } from "../auth/auth.models.js";
 import type { Mailer } from "../email/email.service.js";
 import type { EmailTemplate } from "../email/email.templates.js";
+import { PaymentOrder } from "../payments/payment.model.js";
 import { Application, ApplicationEvent, MembershipPlan } from "./membership.models.js";
 
 type Localized = { ar: string; en: string };
@@ -50,6 +51,29 @@ interface PlanDoc {
   updatedAt: Date;
 }
 
+interface PaymentInfo {
+  orderId: mongoose.Types.ObjectId;
+  amountMinor: number;
+  currency: "SAR";
+  months: number;
+  paidAt: Date;
+  simulated: boolean;
+}
+
+/** What creating the membership needs; implemented by the members service. */
+export interface MembershipActivation {
+  userId: string;
+  email: string;
+  applicationId: string;
+  name: Localized;
+  plan: Localized;
+  planKey: string;
+  photoId: string | null;
+  orderId: string;
+  simulated: boolean;
+  at: Date;
+}
+
 interface ApplicationDoc {
   _id: mongoose.Types.ObjectId;
   userId: mongoose.Types.ObjectId;
@@ -65,6 +89,8 @@ interface ApplicationDoc {
     memberSince?: string;
     specialization: ApplicationAnswers["specialization"];
   };
+  payment?: PaymentInfo | null;
+  paymentAttempt?: number;
   staffMessage: string | null;
   submittedAt: Date | null;
   decidedAt: Date | null;
@@ -142,10 +168,14 @@ export interface MembershipServiceDeps {
   publicOrigin: string;
   /** Looks up the applicant's own member photo (media service). */
   photos: { ownPhoto(userId: string, id: string): Promise<{ id: string; width: number; height: number } | null> };
+  /** Creates the membership inside the caller's transaction (members service). */
+  memberships: { activate(session: ClientSession, input: MembershipActivation): Promise<unknown> };
+  /** Development only: allows the simulated payment. Never true in production. */
+  simulatedPayments?: boolean;
   now?: () => Date;
 }
 
-export function createMembershipService({ mailer, publicOrigin, photos, now = () => new Date() }: MembershipServiceDeps) {
+export function createMembershipService({ mailer, publicOrigin, photos, memberships, simulatedPayments = false, now = () => new Date() }: MembershipServiceDeps) {
   const transaction = <T>(fn: (session: ClientSession) => Promise<T>) => mongoose.connection.transaction(fn);
   const memberLink = (locale: Locale) => `${publicOrigin}/${locale}/member/application`;
 
@@ -162,6 +192,67 @@ export function createMembershipService({ mailer, publicOrigin, photos, now = ()
   async function proofOf(doc: ApplicationDoc) {
     if (!doc.answers.studentProofId) return null;
     return photos.ownPhoto(String(doc.userId), String(doc.answers.studentProofId));
+  }
+
+  function paymentOf(doc: ApplicationDoc) {
+    if (!doc.payment) return null;
+    const p = doc.payment;
+    return { amountMinor: p.amountMinor, currency: p.currency, months: p.months, paidAt: p.paidAt.toISOString(), simulated: p.simulated };
+  }
+
+  /** Creates the membership for an application that is both approved and paid. */
+  function activate(doc: ApplicationDoc, session: ClientSession, at: Date) {
+    const plan = doc.planSnapshot;
+    if (!plan || !doc.payment) throw new Error("activation needs a plan and a payment");
+    return memberships.activate(session, {
+      userId: String(doc.userId),
+      email: doc.email,
+      applicationId: String(doc._id),
+      name: { ar: doc.answers.fullName, en: doc.answers.fullNameEn ?? "" },
+      plan: { ar: plan.name.ar, en: plan.name.en },
+      planKey: plan.key,
+      photoId: doc.answers.photoId ? String(doc.answers.photoId) : null,
+      orderId: String(doc.payment.orderId),
+      simulated: doc.payment.simulated,
+      at,
+    });
+  }
+
+  /** The payment fields for the application, and the durable order behind them. */
+  function newPayment(doc: ApplicationDoc, snapshot: PlanSnapshot) {
+    const at = now();
+    const fee = proratedFee(snapshot.priceMinor, at);
+    const orderId = new mongoose.Types.ObjectId();
+    const payment: PaymentInfo = { orderId, amountMinor: fee.amountMinor, currency: snapshot.currency, months: fee.months, paidAt: at, simulated: true };
+    const record = (session: ClientSession) => PaymentOrder.create([{
+      _id: orderId, userId: doc.userId, applicationId: doc._id, attempt: doc.paymentAttempt ?? 0, planKey: snapshot.key,
+      amountMinor: fee.amountMinor, currency: snapshot.currency, months: fee.months, status: "succeeded", provider: "simulated",
+      simulated: true, noRefundAcceptedAt: at, paidAt: at, createdAt: at,
+    }], { session });
+    return { payment, record };
+  }
+
+  /**
+   * Checks every answer and returns the plan the application goes in with. Once paid, the plan is
+   * the one paid for, even if staff have since changed or withdrawn it.
+   */
+  async function prepare(userId: string) {
+    const doc = await Application.findOne({ userId }).lean<ApplicationDoc>();
+    if (!doc) throw new HttpError("not_found", "Application not found");
+    const answers = answersOf(doc);
+    const planId = doc.planId ? String(doc.planId) : "";
+    const plan = planId ? await enabledPlan(planId) : null;
+    const paidPlan = doc.payment ? doc.planSnapshot : null;
+    const rules = paidPlan ? rulesOf(paidPlan) : plan ? rulesOf(plan) : null;
+    // The plan's bylaws conditions (age, proof of study, earlier membership) are checked here too.
+    const issues = submitIssues(planId, answers, rules, now());
+    if (planId && !plan && !paidPlan) issues["planId"] = ["plan_unavailable"];
+    if (answers.photoId && !(await photos.ownPhoto(userId, answers.photoId))) issues["answers.photoId"] = ["photo"];
+    if (rules?.studentProof && answers.studentProofId && !(await photos.ownPhoto(userId, answers.studentProofId))) issues["answers.studentProofId"] = ["student_proof"];
+    if (Object.keys(issues).length > 0) throw new HttpError("validation_failed", "Complete the highlighted answers", issues);
+    const snapshot: PlanSnapshot | null = paidPlan ?? (plan ? { ...toPublicPlan(plan), version: plan.version } : null);
+    if (!snapshot) throw new HttpError("validation_failed", "Choose a plan", { planId: ["plan"] });
+    return { doc, answers, snapshot };
   }
 
   async function toMember(doc: ApplicationDoc): Promise<MemberApplication> {
@@ -181,11 +272,9 @@ export function createMembershipService({ mailer, publicOrigin, photos, now = ()
       submittedAt: doc.submittedAt?.toISOString() ?? null,
       decidedAt: doc.decidedAt?.toISOString() ?? null,
       history: events.map((e) => ({ at: e.at.toISOString(), action: e.action, from: e.from, to: e.to, message: e.message })),
-      canPay: doc.status === "approved",
+      payment: paymentOf(doc),
       reapplyAt: reapplyAt?.toISOString() ?? null,
       canReapply: reapplyAt !== null && now() >= reapplyAt,
-      // What joining now would cost: the yearly fee for the months left in the financial year.
-      due: doc.status === "approved" && snapshot ? { ...proratedFee(snapshot.priceMinor, now()), currency: snapshot.currency } : null,
     };
   }
 
@@ -211,6 +300,8 @@ export function createMembershipService({ mailer, publicOrigin, photos, now = ()
     submitted?: unknown;
     /** Omitted when the change needs no email (the applicant reopening their own application). */
     email?: (user: { name: string; locale: Locale }) => EmailTemplate;
+    /** Runs in the same transaction, after the state change and before its history event. */
+    during?: (doc: ApplicationDoc, session: ClientSession, at: Date) => Promise<unknown>;
     owner?: string;
     auditMeta?: Record<string, unknown>;
   }): Promise<ApplicationDoc> {
@@ -228,6 +319,7 @@ export function createMembershipService({ mailer, publicOrigin, photos, now = ()
         { session, returnDocument: "after" },
       ).lean<ApplicationDoc>();
       if (!doc) throw new HttpError("conflict", STALE);
+      await opts.during?.(doc, session, at);
       const [event] = await ApplicationEvent.create(
         [{ applicationId: doc._id, action: opts.action, from: current.status, to: opts.to, actorId: opts.actor.id, actorKind: opts.actor.kind, message: opts.message ?? null, submitted: opts.submitted ?? null, at }],
         { session },
@@ -252,6 +344,8 @@ export function createMembershipService({ mailer, publicOrigin, photos, now = ()
   }
 
   return {
+    simulatedPayments,
+
     // ---------- Plans ----------
 
     async publicPlans(): Promise<PublicPlan[]> {
@@ -325,7 +419,11 @@ export function createMembershipService({ mailer, publicOrigin, photos, now = ()
 
     /** Saves the applicant's draft (creating it on first save). Only while it is theirs to edit. */
     async save(auth: AuthenticatedSession, input: SaveApplicationInput): Promise<MemberApplication> {
-      if (input.planId && !(await enabledPlan(input.planId))) {
+      // A paid application keeps the plan it was paid for.
+      const existing = input.version === -1 ? null : await Application.findOne({ userId: auth.userId }, { payment: 1, planId: 1 }).lean<Pick<ApplicationDoc, "payment" | "planId">>();
+      const lockedPlan = existing?.payment ? String(existing.planId) : null;
+      if (lockedPlan && input.planId !== lockedPlan) throw new HttpError("validation_failed", "The plan you paid for can't be changed", { planId: ["plan_locked"] });
+      if (!lockedPlan && input.planId && !(await enabledPlan(input.planId))) {
         throw new HttpError("validation_failed", "Choose one of the plans offered", { planId: ["plan_unavailable"] });
       }
       if (input.answers.photoId && !(await photos.ownPhoto(auth.userId, input.answers.photoId))) {
@@ -373,24 +471,11 @@ export function createMembershipService({ mailer, publicOrigin, photos, now = ()
     },
 
     /**
-     * Sends the application for review (first time, or after corrections). Checks every answer, that
-     * the plan is still offered and the photo is the applicant's own, then records the plan snapshot.
+     * Sends corrections to an application already paid. A first submission goes through payment.
      */
     async submit(auth: AuthenticatedSession, version: number): Promise<MemberApplication> {
-      const doc = await Application.findOne({ userId: auth.userId }).lean<ApplicationDoc>();
-      if (!doc) throw new HttpError("not_found", "Application not found");
-      const answers = answersOf(doc);
-      const planId = doc.planId ? String(doc.planId) : "";
-      const plan = planId ? await enabledPlan(planId) : null;
-      // The plan's bylaws conditions (age, proof of study, earlier membership) are checked here too.
-      const issues = submitIssues(planId, answers, plan ? rulesOf(plan) : null, now());
-      if (planId && !plan) issues["planId"] = ["plan_unavailable"];
-      if (answers.photoId && !(await photos.ownPhoto(auth.userId, answers.photoId))) issues["answers.photoId"] = ["photo"];
-      if (plan && rulesOf(plan).studentProof && answers.studentProofId && !(await photos.ownPhoto(auth.userId, answers.studentProofId))) issues["answers.studentProofId"] = ["student_proof"];
-      if (Object.keys(issues).length > 0) throw new HttpError("validation_failed", "Complete the highlighted answers", issues);
-      if (!plan) throw new HttpError("validation_failed", "Choose a plan", { planId: ["plan"] });
-
-      const snapshot: PlanSnapshot = { ...toPublicPlan(plan), version: plan.version };
+      const { doc, answers, snapshot } = await prepare(auth.userId);
+      if (!doc.payment) throw new HttpError("conflict", "Pay the fee to send your application", { payment: ["payment_required"] });
       const resubmitted = doc.status === "needs_changes";
       const updated = await transition({
         id: String(doc._id),
@@ -403,6 +488,33 @@ export function createMembershipService({ mailer, publicOrigin, photos, now = ()
         set: { planSnapshot: snapshot, submittedAt: now(), staffMessage: null, "answers.phone": phoneSchema.parse(answers.phone) },
         submitted: { answers: { ...answers, phone: phoneSchema.parse(answers.phone) }, plan: snapshot },
         email: (u) => ({ template: "application_received", vars: { name: u.name, link: memberLink(u.locale), resubmitted } }),
+      });
+      return toMember(updated);
+    },
+
+    /**
+     * DEVELOPMENT ONLY: stands in for a confirmed Tap payment, which records the application for
+     * review. Real payments replace this in Stage 4, through a verified provider event.
+     */
+    async simulatePayment(auth: AuthenticatedSession, version: number): Promise<MemberApplication> {
+      if (!simulatedPayments) throw new HttpError("not_found", "Resource not found");
+      const current = await Application.findOne({ userId: auth.userId }).lean<ApplicationDoc>();
+      if (!current) throw new HttpError("not_found", "Application not found");
+      if (current.payment) throw new HttpError("conflict", "This application is already paid");
+
+      const { doc, answers, snapshot } = await prepare(auth.userId);
+      const { payment, record } = newPayment(doc, snapshot);
+      const phone = phoneSchema.parse(answers.phone);
+      const updated = await transition({
+        id: String(doc._id), owner: auth.userId, version, from: ["draft"], to: "submitted", action: "submitted",
+        actor: { id: auth.userId, kind: "member" },
+        set: { planSnapshot: snapshot, submittedAt: now(), staffMessage: null, "answers.phone": phone, payment },
+        submitted: { answers: { ...answers, phone }, plan: snapshot },
+        during: async (saved, session, at) => {
+          await record(session);
+          await ApplicationEvent.create([{ applicationId: saved._id, action: "paid", from: "draft", to: "draft", actorId: auth.userId, actorKind: "member", message: null, at }], { session });
+        },
+        email: (u) => ({ template: "application_received", vars: { name: u.name, link: memberLink(u.locale), resubmitted: false } }),
       });
       return toMember(updated);
     },
@@ -425,7 +537,8 @@ export function createMembershipService({ mailer, publicOrigin, photos, now = ()
         to: "draft",
         action: "reapplied",
         actor: { id: auth.userId, kind: "member" },
-        set: { planSnapshot: null, submittedAt: null, decidedAt: null, decidedBy: null, staffMessage: null },
+        // No refund on rejection: this new attempt pays its own fee.
+        set: { planSnapshot: null, submittedAt: null, decidedAt: null, decidedBy: null, staffMessage: null, payment: null, paymentAttempt: (doc.paymentAttempt ?? 0) + 1 },
       });
       return toMember(updated);
     },
@@ -494,6 +607,7 @@ export function createMembershipService({ mailer, publicOrigin, photos, now = ()
         plan: doc.planSnapshot ? { ...doc.planSnapshot, rules: rulesOf(doc.planSnapshot) } : null,
         currentPlan: current ? toPublicPlan(current) : null,
         answers: answersOf(doc),
+        payment: paymentOf(doc),
         photo: await photoOf(doc),
         studentProof: await proofOf(doc),
         staffMessage: doc.staffMessage,
@@ -524,18 +638,23 @@ export function createMembershipService({ mailer, publicOrigin, photos, now = ()
       return this.adminGet(id);
     },
 
-    /** Approval makes the applicant eligible to pay. It grants no membership by itself. */
+    /**
+     * A paid application becomes a membership here, in one transaction. A by-request plan also needs
+     * the administrator to confirm the external meeting.
+     */
     async approve(auth: AuthenticatedSession, id: string, version: number, meetingConfirmed = false): Promise<AdminApplication> {
       if (!mongoose.isValidObjectId(id)) throw new HttpError("not_found", "Application not found");
-      const pending = await Application.findById(id, { version: 1, planSnapshot: 1 }).lean<Pick<ApplicationDoc, "version" | "planSnapshot">>();
+      const pending = await Application.findById(id, { version: 1, planSnapshot: 1, payment: 1 }).lean<Pick<ApplicationDoc, "version" | "planSnapshot" | "payment">>();
       // A stale version falls through to the transition's conflict, so this reads the snapshot the admin saw.
       const byRequest = pending?.version === version && pending.planSnapshot ? rulesOf(pending.planSnapshot).byRequest : false;
       if (byRequest && !meetingConfirmed) throw new HttpError("validation_failed", "Confirm the meeting took place", { meetingConfirmed: ["meeting"] });
+      if (pending?.version === version && !pending.payment) throw new HttpError("conflict", "This application hasn't been paid");
       await transition({
         id, version, from: FROM.review, to: "approved", action: "approved", actor: staffOnly(auth),
         ...(byRequest ? { auditMeta: { meetingConfirmed: true } } : {}),
+        during: (doc, session, at) => activate(doc, session, at),
         set: { decidedAt: now(), decidedBy: auth.userId, staffMessage: null },
-        email: (u) => ({ template: "application_approved", vars: { name: u.name, link: memberLink(u.locale) } }),
+        email: (u) => ({ template: "application_approved", vars: { name: u.name, link: `${publicOrigin}/${u.locale}/member/membership` } }),
       });
       return this.adminGet(id);
     },
@@ -550,13 +669,15 @@ export function createMembershipService({ mailer, publicOrigin, photos, now = ()
     },
 
     /**
-     * The gate Stage 4 checkout must call: only an approved application may start paid activation,
-     * and the amount comes from its plan snapshot, never from the request.
+     * The gate Stage 4 checkout must call: only a complete, unpaid draft may pay. The amount comes
+     * from the plan snapshot, never from the request.
      */
     async checkoutEligibility(userId: string): Promise<{ applicationId: string; plan: PlanSnapshot }> {
       const doc = await Application.findOne({ userId }).lean<ApplicationDoc>();
-      if (doc?.status !== "approved" || !doc.planSnapshot) throw new HttpError("forbidden", "Payment opens only after your application is approved");
-      return { applicationId: String(doc._id), plan: doc.planSnapshot };
+      const refused = new HttpError("forbidden", "This application can't be paid now");
+      if (doc?.status !== "draft" || doc.payment) throw refused;
+      const { snapshot } = await prepare(userId);
+      return { applicationId: String(doc._id), plan: snapshot };
     },
   };
 }

@@ -20,6 +20,8 @@ const envSchema = z
     EMAIL_MODE: integrationMode,
     /** Directory for uploaded images (persistent storage in production; never inside the web app's public folder). */
     MEDIA_DIR: z.string().min(1).default("var/media"),
+    /** Chrome or Chromium used to draw PDF cards. Unset: the machine's installed Chrome. */
+    CARD_CHROME_PATH: z.string().min(1).optional(),
     /** Society mailbox that receives contact-form messages. Unset: messages are stored only (D06). */
     CONTACT_INBOX: z.union([z.literal(""), z.email()]).default("").transform((v) => (v === "" ? null : v.toLowerCase())),
     /**

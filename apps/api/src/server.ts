@@ -8,6 +8,8 @@ import { createMailer, localInboxTransport } from "./features/email/email.servic
 import { mongoContactStore, outboxContactMailer } from "./features/contact/contact.service.js";
 import { createContentService } from "./features/content/content.service.js";
 import { createMediaService } from "./features/media/media.service.js";
+import { createCardRenderer } from "./features/members/card.renderer.js";
+import { createMembersService } from "./features/members/members.service.js";
 import { createMembershipService } from "./features/membership/membership.service.js";
 import { resolve } from "node:path";
 import { createLogger } from "./logger.js";
@@ -40,6 +42,8 @@ async function main(): Promise<void> {
   const mailer = createMailer(localInboxTransport);
   const media = createMediaService({ dir: resolve(env.MEDIA_DIR) });
   const secure = env.NODE_ENV === "production";
+  const secretBox = createSecretBox(env.MFA_ENCRYPTION_KEY);
+  const members = createMembersService({ mailer, publicOrigin: env.PUBLIC_ORIGIN, box: secretBox, photos: media, renderCard: createCardRenderer({ chromePath: env.CARD_CHROME_PATH }) });
   const app = createApp({
     logger,
     databaseStatus: () => database.status(),
@@ -50,15 +54,20 @@ async function main(): Promise<void> {
       publicOrigin: env.PUBLIC_ORIGIN,
     },
     auth: {
-      service: createAuthService({ mailer, secretBox: createSecretBox(env.MFA_ENCRYPTION_KEY), publicOrigin: env.PUBLIC_ORIGIN }),
+      service: createAuthService({ mailer, secretBox, publicOrigin: env.PUBLIC_ORIGIN }),
       cookies: { secure },
       publicOrigin: env.PUBLIC_ORIGIN,
     },
     content: { service: createContentService({ media }), publicOrigin: env.PUBLIC_ORIGIN },
     media: { service: media, publicOrigin: env.PUBLIC_ORIGIN },
     membership: {
-      service: createMembershipService({ mailer, publicOrigin: env.PUBLIC_ORIGIN, photos: media }),
+      // The simulated payment exists only with the mock provider, which production refuses at startup.
+      service: createMembershipService({ mailer, publicOrigin: env.PUBLIC_ORIGIN, photos: media, memberships: members, simulatedPayments: env.PAYMENT_MODE === "mock" && env.NODE_ENV !== "production" }),
       media,
+      publicOrigin: env.PUBLIC_ORIGIN,
+    },
+    members: {
+      service: members,
       publicOrigin: env.PUBLIC_ORIGIN,
     },
     // The local inbox exposes sign-in links: mock email only (enforced above), never in production.

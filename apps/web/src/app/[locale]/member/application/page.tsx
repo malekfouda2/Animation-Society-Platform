@@ -27,12 +27,12 @@ export default async function ApplicationPage({ params }: { params: Promise<{ lo
     );
   }
   if (!res.ok) throw new Error(`application unavailable (${res.status})`);
-  const { application, plans } = memberApplicationResponseSchema.parse(await res.json());
+  const { application, plans, simulatedPayments } = memberApplicationResponseSchema.parse(await res.json());
   return (
     <>
       <h1>{dict.membership.apply.title}</h1>
       <p className={shell.lead}>{dict.membership.apply.lead}</p>
-      <ApplicationForm locale={locale} dict={dict.membership} initial={application} plans={plans} />
+      <ApplicationForm locale={locale} dict={dict.membership} initial={application} plans={plans} simulatedPayments={simulatedPayments} />
     </>
   );
 }

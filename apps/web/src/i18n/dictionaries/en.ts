@@ -1,6 +1,7 @@
 import type { Dictionary } from "../types";
 import { authEn } from "./auth-en";
 import { contentAdminEn } from "./content-admin-en";
+import { membersEn } from "./members-en";
 import { membershipEn } from "./membership-en";
 
 // Interface copy drafted by the developer for review (docs/DECISIONS.md D08).
@@ -245,18 +246,19 @@ export const en: Dictionary = {
   },
   auth: authEn,
   membership: membershipEn,
+  members: membersEn,
   member: {
     title: "Member area",
-    nav: { account: "Account", application: "Membership application" },
+    nav: { account: "Account", application: "Membership application", membership: "My membership" },
     status: { title: "Membership application", none: "You haven't started an application yet.", open: "Open your application", start: "Start your application" },
     signedInAs: "Signed in as",
-    comingNext: "Your membership status, card and payment history will appear here once payments open.",
+    comingNext: "Your membership card and status are under My membership. Your payment history is there too.",
     profile: { title: "Your details", save: "Save details", saving: "Saving…", saved: "Details saved.", language: "Email language" },
     password: { title: "Change password", lead: "Your other devices will be signed out.", save: "Change password", saving: "Changing…", saved: "Password changed. Other devices were signed out." },
   },
   admin: {
     title: "Administration",
-    nav: { overview: "Overview", security: "Sign-in security", audit: "Activity log", posts: "News and events", projects: "Projects", partners: "Partners", sections: "Page sections", media: "Media", applications: "Applications", plans: "Membership plans" },
+    nav: { overview: "Overview", security: "Sign-in security", audit: "Activity log", posts: "News and events", projects: "Projects", partners: "Partners", sections: "Page sections", media: "Media", applications: "Applications", plans: "Membership plans", members: "Members" },
     roles: { admin: "Administrator", editor: "Content editor", member: "Member" },
     welcome: "Welcome, {name}",
     roleLine: "Your role",
@@ -288,6 +290,12 @@ export const en: Dictionary = {
         "media.uploaded": "Image uploaded",
         "media.deleted": "Image deleted",
         "media.member_photo_uploaded": "Member photo uploaded",
+        "membership.created": "Membership created",
+        "membership.suspended": "Membership suspended",
+        "membership.reinstated": "Membership reinstated",
+        "membership.extended": "Membership extended",
+        "membership.card_reissued": "Card reissued",
+        "membership.exported": "Members exported",
         "plan.created": "Membership plan added",
         "plan.updated": "Membership plan changed",
         "application.submitted": "Application submitted",

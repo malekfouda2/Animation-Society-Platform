@@ -1,4 +1,4 @@
-import { API_BASE_PATH, adminApplicationSchema, ageOn } from "@as/contracts";
+import { API_BASE_PATH, adminApplicationSchema, ageOn, formatPrice } from "@as/contracts";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -66,6 +66,13 @@ export default async function ApplicationDetail({ params }: { params: Params }) 
                 <dd>
                   {plan ? <>{plan.name[locale]} <PlanPrice plan={plan} locale={locale} dict={m} /></> : d.noPlan}
                   {plan?.demo ? <span className={styles.demo}>{m.demo}</span> : null}
+                </dd>
+              </div>
+              <div>
+                <dt>{d.paymentRow}</dt>
+                <dd>
+                  {app.payment ? d.paidValue.replace("{amount}", formatPrice(app.payment.amountMinor, app.payment.currency, locale)).replace("{date}", fmt.format(new Date(app.payment.paidAt))) : d.notPaid}
+                  {app.payment?.simulated ? <> <span className={styles.demo}>{d.simulated}</span></> : null}
                 </dd>
               </div>
               <div><dt>{m.apply.fullName}</dt><dd><bdi>{app.answers.fullName}</bdi></dd></div>

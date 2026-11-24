@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from "node:crypto";
-import { mkdir, rename, rm, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { MEDIA_TYPES, referencedMediaIds, type MediaItem } from "@as/contracts";
 import mongoose from "mongoose";
@@ -125,6 +125,13 @@ export function createMediaService({ dir, now = () => new Date() }: { dir: strin
       if (!mongoose.isValidObjectId(id)) return null;
       const asset = await MediaAsset.findOne({ _id: id, purpose: "member_photo", createdBy: userId }, { width: 1, height: 1 }).lean();
       return asset ? { id: String(asset._id), width: asset.width, height: asset.height } : null;
+    },
+
+    /** A member photo's stored bytes, for that member's own PDF card. Never served from here. */
+    async memberPhotoBytes(id: string): Promise<Buffer | null> {
+      if (!mongoose.isValidObjectId(id)) return null;
+      if (!(await MediaAsset.exists({ _id: id, purpose: "member_photo" }))) return null;
+      return readFile(pathOf(id)).catch(() => null);
     },
 
     async remove(actor: { userId: string | null; kind: "user" | "cli" }, id: string): Promise<void> {

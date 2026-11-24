@@ -54,7 +54,7 @@ const DEMO_PLANS = [
  * fees and conditions are copied from those documents; English is a developer translation (D08).
  * Supporting membership needs an unrestricted donation of at least SAR 100,000 from the member's own
  * account, which a card checkout cannot take. It is offered by request (Malek, 23 Nov 2026): the
- * application is the request, staff meet the applicant externally, then approve in the dashboard.
+ * applicant pays the membership fee while applying, staff meet them externally, then approve.
  */
 const SOCIETY_PLANS = [
   {

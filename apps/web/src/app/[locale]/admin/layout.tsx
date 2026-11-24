@@ -24,6 +24,7 @@ export default async function AdminLayout({ children, params }: { children: Reac
         ...(user.role === "admin"
           ? [
               { label: dict.admin.nav.applications, href: `/${locale}/admin/applications` },
+              { label: dict.admin.nav.members, href: `/${locale}/admin/members` },
               { label: dict.admin.nav.plans, href: `/${locale}/admin/plans` },
             ]
           : []),

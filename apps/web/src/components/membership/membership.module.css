@@ -203,3 +203,18 @@
 .decision p { margin: 0; }
 .decisionActions { display: grid; gap: var(--as-space-3); }
 .decisionActions > * { justify-self: stretch; }
+
+/* Member portal: the membership as a ticket stub with a status lamp in words, never colour alone. */
+.memberStatus { display: inline-flex; align-items: center; gap: var(--as-space-2); font-weight: var(--as-w-subtitle); }
+.memberStatus::before { content: ""; inline-size: 0.625rem; block-size: 0.625rem; border-radius: 50%; background: var(--as-ink-soft); }
+.memberStatus[data-status="active"]::before { background: var(--as-green); }
+.memberStatus[data-status="suspended"]::before { background: var(--as-red); }
+.portal { display: grid; gap: var(--as-space-6); max-inline-size: 48rem; }
+.stub { display: grid; gap: var(--as-space-4); padding: var(--as-space-6); border: 1px solid var(--as-line); border-inline-start: 4px solid var(--as-ink-soft); background: var(--as-white); }
+.stub[data-status="active"] { border-inline-start-color: var(--as-green); }
+.stub[data-status="suspended"] { border-inline-start-color: var(--as-red); }
+.stub h2 { margin: 0; font-size: var(--as-text-subtitle, 1.25rem); }
+.stub p { margin: 0; }
+.stubNumber { font-variant-numeric: tabular-nums; font-weight: var(--as-w-subtitle); }
+.actionStack { display: grid; gap: var(--as-space-3); }
+.actionRow { display: flex; flex-wrap: wrap; gap: var(--as-space-2); }

@@ -51,6 +51,12 @@ After copying `.env.example`, set `MFA_ENCRYPTION_KEY` in `apps/api/.env` (`open
 - Members apply at `/en/member/application`. Administrators review at `/en/admin/applications` and manage plans at `/en/admin/plans`; content editors get 403 on both.
 - Member photos are stored in `MEDIA_DIR` like content images but are private: only their owner and administrators can load them. They never appear in the staff media library, can't be placed on public pages, and aren't pruned.
 
+### Test memberships and the worker
+
+- With `PAYMENT_MODE=mock`, the application form shows a **Simulate payment** button. It records a simulated order; approving the application then creates a stamped TEST membership. Production refuses mock mode.
+- `npm run worker -w @as/api` runs reminders and email retries every 15 minutes (`-- --once` for one pass). `npm run dev` doesn't start it.
+- PDF cards use the installed Chrome, or `CARD_CHROME_PATH`.
+
 ### Society content from the 2026 profile
 
 - `npm run content -w @as/api -- seed` publishes the starting sections, including the About, vision, goals, General Assembly and policy texts and the initiatives from the profile and bylaws (text only). It skips anything that exists.

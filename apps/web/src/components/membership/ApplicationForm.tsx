@@ -9,6 +9,7 @@ import {
   SPECIALIZATIONS,
   formatPrice,
   memberApplicationSchema,
+  proratedFee,
   submitIssues,
   type ApplicationAnswers,
   type Locale,
@@ -41,8 +42,8 @@ function failureMessage(res: Extract<ApiResult<unknown>, { ok: false }>): ErrorK
 /** Which step of the sequence the application is at (fill in, review, decision, payment). */
 function stepOf(status: MemberApplication["status"] | null): number {
   if (!status || status === "draft" || status === "needs_changes") return 0;
-  if (status === "submitted") return 1;
-  return status === "approved" ? 3 : 2;
+  if (status === "submitted") return 2;
+  return status === "approved" ? 4 : 3;
 }
 
 export function Steps({ dict, status }: { dict: MembershipDict; status: MemberApplication["status"] | null }) {
@@ -74,7 +75,7 @@ function Field({ label, hint, error, dict, children, id, optional }: { label: st
   );
 }
 
-export function ApplicationForm({ locale, dict, initial, plans }: { locale: Locale; dict: MembershipDict; initial: MemberApplication | null; plans: PublicPlan[] }) {
+export function ApplicationForm({ locale, dict, initial, plans, simulatedPayments }: { locale: Locale; dict: MembershipDict; initial: MemberApplication | null; plans: PublicPlan[]; simulatedPayments: boolean }) {
   const a = dict.apply;
   const [app, setApp] = useState<MemberApplication | null>(initial);
   const [planId, setPlanId] = useState(initial?.planId ?? "");
@@ -87,6 +88,8 @@ export function ApplicationForm({ locale, dict, initial, plans }: { locale: Loca
   const [busy, setBusy] = useState<"save" | "submit" | "reapply" | "photoId" | "studentProofId" | null>(null);
   const [message, setMessage] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
   const [dirty, setDirty] = useState(false);
+  const [noRefund, setNoRefund] = useState(false);
+  const noRefundId = useId();
   const statusRef = useRef<HTMLDivElement>(null);
   const nameId = useId();
   const nameEnId = useId();
@@ -122,7 +125,7 @@ export function ApplicationForm({ locale, dict, initial, plans }: { locale: Loca
     for (const [k, v] of Object.entries(fields)) next[k] = asKey(dict, v[0]);
     setErrors(next);
     // Focus the first problem in form order.
-    const order = ["planId", "answers.fullName", "answers.fullNameEn", "answers.phone", "answers.city", "answers.specialization", "answers.birthDate", "answers.memberSince", "answers.photoId", "answers.studentProofId"];
+    const order = ["planId", "answers.fullName", "answers.fullNameEn", "answers.phone", "answers.city", "answers.specialization", "answers.birthDate", "answers.memberSince", "answers.photoId", "answers.studentProofId", "acceptNoRefund"];
     const first = order.find((k) => next[k]);
     if (first) document.querySelector<HTMLElement>(`[data-field="${first}"]`)?.focus();
   }
@@ -155,10 +158,15 @@ export function ApplicationForm({ locale, dict, initial, plans }: { locale: Loca
       showFields(issues);
       return;
     }
+    const paying = !app || app.status === "draft";
+    if (paying && !simulatedPayments) { setMessage({ tone: "error", text: a.payClosed }); return; }
+    if (paying && !noRefund) { showFields({ acceptNoRefund: ["no_refund"] }); return; }
     setBusy("submit");
     const saved = dirty || !app ? await save() : app;
     if (!saved) { setBusy(null); return; }
-    const res = await callApi("POST", "/account/application/submit", { version: saved.version });
+    const res = paying
+      ? await callApi("POST", "/account/application/simulate-payment", { version: saved.version, acceptNoRefund: true })
+      : await callApi("POST", "/account/application/submit", { version: saved.version });
     setBusy(null);
     if (!res.ok) {
       if (Object.keys(res.fields).length > 0) showFields(res.fields);
@@ -187,6 +195,7 @@ export function ApplicationForm({ locale, dict, initial, plans }: { locale: Loca
     setApp(reopened);
     setPlanId(plans.some((p) => p.id === reopened.planId) ? reopened.planId : "");
     setAnswers(reopened.answers);
+    setNoRefund(false);
     statusRef.current?.focus();
   }
 
@@ -218,6 +227,19 @@ export function ApplicationForm({ locale, dict, initial, plans }: { locale: Loca
   const describe = (id: string) => ({ "aria-describedby": `${id}-msg` });
   const chosen = plans.find((p) => p.id === planId) ?? null;
   const rules = chosen?.rules ?? null;
+  // Every plan pays here, while applying; corrections to a paid application don't pay again.
+  const payFirst = chosen !== null && (!app || app.status === "draft");
+  const fee = payFirst ? proratedFee(chosen.priceMinor, new Date(`${today}T12:00:00Z`)) : null;
+  const dayFmt = new Intl.DateTimeFormat(locale === "ar" ? "ar-SA-u-ca-gregory-nu-latn" : "en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Riyadh" });
+  const noRefundBox = (
+    <div className={content.field}>
+      <label className={styles.planChoice} htmlFor={noRefundId} aria-label={a.noRefund}>
+        <input id={noRefundId} data-field="acceptNoRefund" type="checkbox" checked={noRefund} aria-invalid={err("acceptNoRefund") ? true : undefined} aria-describedby={`${noRefundId}-msg`} onChange={(e) => { setNoRefund(e.currentTarget.checked); setErrors((x) => ({ ...x, acceptNoRefund: undefined })); }} />
+        <span className={styles.planBody}><span className={styles.planName}>{a.noRefund}</span></span>
+      </label>
+      <p id={`${noRefundId}-msg`} className={err("acceptNoRefund") ? content.error : content.hint} aria-live="polite">{err("acceptNoRefund") ? dict.errors.no_refund : a.devPayNote}</p>
+    </div>
+  );
   const upload = (field: "photoId" | "studentProofId", image: { id: string; width: number; height: number } | null, id: string, label: string, hint: string, alt: string) => (
     <div className={content.media}>
       <span className={content.label} id={`${id}-label`}>{label}</span>
@@ -246,14 +268,7 @@ export function ApplicationForm({ locale, dict, initial, plans }: { locale: Loca
       <div ref={statusRef} tabIndex={-1} className={styles.statusPanel} data-status={status ?? "draft"} role="status">
         <p className={styles.statusTitle}>{a.status[status ?? "draft"].title}</p>
         <p>{a.status[status ?? "draft"].body}</p>
-        {app?.due ? (
-          <p className={styles.due}>
-            {a.due
-              .replace("{amount}", formatPrice(app.due.amountMinor, app.due.currency, locale))
-              .replace("{months}", String(app.due.months))
-              .replace("{end}", new Intl.DateTimeFormat(locale === "ar" ? "ar-SA-u-ca-gregory-nu-latn" : "en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${app.due.periodEnd}T00:00:00Z`)))}
-          </p>
-        ) : null}
+        {app?.payment ? <p className={styles.due}>{a.paidLine.replace("{amount}", formatPrice(app.payment.amountMinor, app.payment.currency, locale)).replace("{date}", dayFmt.format(new Date(app.payment.paidAt)))}{app.payment.simulated ? <> <span className={styles.demo}>{a.simulated}</span></> : null}</p> : null}
         {app?.staffMessage ? (
           <blockquote className={styles.staffNote}>
             <p className={styles.staffNoteLabel}>{status === "rejected" ? a.rejectReason : a.staffMessage}</p>
@@ -289,6 +304,7 @@ export function ApplicationForm({ locale, dict, initial, plans }: { locale: Loca
                       name="planId"
                       value={p.id}
                       checked={planId === p.id}
+                      disabled={app?.payment != null && planId !== p.id}
                       data-field={i === 0 ? "planId" : undefined}
                       onChange={() => { setPlanId(p.id); setDirty(true); setMessage(null); setErrors((e) => ({ ...e, planId: undefined })); }}
                     />
@@ -344,8 +360,16 @@ export function ApplicationForm({ locale, dict, initial, plans }: { locale: Loca
             {rules?.studentProof ? upload("studentProofId", proof, ids.proof, a.studentProof, a.studentProofHint, a.studentProofAlt) : null}
           </fieldset>
 
+          {fee ? (
+            <fieldset className={content.group}>
+              <legend>{a.payTitle}</legend>
+              <p className={styles.due}>{a.payLead.replace("{amount}", formatPrice(fee.amountMinor, chosen?.currency ?? "SAR", locale)).replace("{months}", String(fee.months))}</p>
+              {simulatedPayments ? noRefundBox : <p>{a.payClosed}</p>}
+            </fieldset>
+          ) : null}
+
           <div className={content.actions}>
-            <button type="submit" className="btn btn-primary" aria-busy={busy === "submit" || undefined}>{busy === "submit" ? a.submitting : status === "needs_changes" ? a.resubmit : a.submit}</button>
+            <button type="submit" className="btn btn-primary" aria-busy={busy === "submit" || undefined}>{busy === "submit" ? (payFirst ? a.paying : a.submitting) : payFirst ? a.payAndSend : status === "needs_changes" ? a.resubmit : a.submit}</button>
             <button type="button" className="btn btn-secondary" aria-busy={busy === "save" || undefined} onClick={() => { void onSave(); }}>{busy === "save" ? a.saving : a.save}</button>
             <span className={content.spacer} />
             {message ? <p className={content.message} data-tone={message.tone} role={message.tone === "error" ? "alert" : "status"}>{message.text}</p> : dirty ? <p className={content.message}>{a.unsaved}</p> : <p className={content.message}>{a.submitLead}</p>}

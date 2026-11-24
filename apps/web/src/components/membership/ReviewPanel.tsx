@@ -121,7 +121,7 @@ export function ReviewPanel({ app, dict }: { app: AdminApplication; dict: Member
               onChange={(e) => { setText(e.currentTarget.value); if (error) setError(null); }}
               onKeyDown={(e) => { if (e.key === "Escape") cancel(); }}
             />
-            <p id={`${textId}-msg`} className={error ? content.error : content.hint} aria-live="polite">{error ? dict.errors[error] : mode === "changes" ? d.messageHint : d.reasonHint}</p>
+            <p id={`${textId}-msg`} className={error ? content.error : content.hint} aria-live="polite">{error ? dict.errors[error] : mode === "changes" ? d.messageHint : app.payment ? d.reasonHintPaid : d.reasonHint}</p>
           </div>
           <div className={content.confirmRow}>
             <button type="submit" className={mode === "reject" ? `btn btn-secondary ${content.danger}` : "btn btn-primary"} aria-busy={busy !== null || undefined}>

@@ -242,9 +242,9 @@ export const MEMBERSHIP_TYPES_META: Sourced = {
 export const JOURNEY = [
   { key: "account", title: { ar: "أنشئ حسابك", en: "Create an account" }, body: { ar: "سجّل ببريدك الإلكتروني وأكّده.", en: "Sign up with your email and confirm it." } },
   { key: "apply", title: { ar: "قدّم طلب العضوية", en: "Submit an application" }, body: { ar: "اختر نوع العضوية وأكمل نموذج الطلب.", en: "Choose a membership type and complete the form." } },
+  { key: "payment", title: { ar: "ادفع الرسوم", en: "Pay the fee" }, body: { ar: "يُسجَّل طلبك بعد الدفع. لا تُسترد الرسوم إذا لم يُقبل الطلب.", en: "Your application is recorded once you pay. The fee isn't refunded if the application isn't accepted." } },
   { key: "review", title: { ar: "مراجعة الطلب", en: "Review" }, body: { ar: "يراجع فريق الجمعية طلبك، وقد يطلب منك تعديلات. العضوية العادية تراجعها اللجنة ثم يقررها مجلس الإدارة.", en: "The Society's team reviews it and may ask for corrections. Ordinary membership is reviewed by the committee and decided by the board." } },
-  { key: "payment", title: { ar: "الدفع بعد القبول", en: "Payment after approval" }, body: { ar: "تُفتح صفحة الدفع فقط بعد قبول طلبك.", en: "Payment opens only once your application is approved." } },
-  { key: "card", title: { ar: "التفعيل والبطاقة الرقمية", en: "Activation and digital card" }, body: { ar: "تُفعّل عضويتك بعد تأكيد الدفع، وتصلك بطاقة عضوية رقمية.", en: "Your membership activates once payment is confirmed, with a digital membership card." } },
+  { key: "card", title: { ar: "التفعيل والبطاقة الرقمية", en: "Activation and digital card" }, body: { ar: "تُفعّل عضويتك عند قبول طلبك، وتصلك بطاقة عضوية رقمية.", en: "Your membership activates when your application is approved, with a digital membership card." } },
 ] as const;
 
 /**
@@ -256,8 +256,15 @@ export const FAQ = [
   {
     q: { ar: "متى أدفع رسوم العضوية؟", en: "When do I pay?" },
     a: {
-      ar: "بعد قبول طلبك فقط. لا يُطلب منك الدفع قبل المراجعة.",
-      en: "Only after your application is approved. You are never asked to pay before review.",
+      ar: "عند تقديم طلبك، ولا يُسجَّل الطلب إلا بعد الدفع.",
+      en: "When you send your application. It is recorded only once paid.",
+    },
+  },
+  {
+    q: { ar: "ماذا لو لم يُقبل طلبي؟", en: "What if my application is rejected?" },
+    a: {
+      ar: "لا تُسترد الرسوم. يمكنك التقديم مجددًا بعد ستة أشهر من القرار مع سداد الرسوم مرة أخرى.",
+      en: "The fee isn't refunded. You can apply again six months after the decision, with a new fee.",
     },
   },
   {
