@@ -12,7 +12,7 @@ Stage 1 (foundation and bilingual shell) was implemented on 2 November 2026; git
 
 ## Commands
 
-Full detail in docs/DEVELOPMENT.md. Node 24, npm workspaces, run from repo root:
+Full detail in docs/DEVELOPMENT.md; endpoints in docs/API.md. Node 24, npm workspaces, run from repo root:
 
 - `npm run db:up`: start the local MongoDB 8.0 single-node replica set (Docker) and wait until it is PRIMARY.
 - `npm run dev`: API on 127.0.0.1:4100 and web on localhost:3100. Ports 3000 and 4000 are taken by other projects on this machine.

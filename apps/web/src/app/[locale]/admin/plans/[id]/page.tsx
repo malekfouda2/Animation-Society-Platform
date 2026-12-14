@@ -41,7 +41,7 @@ export default async function EditPlan({ params, searchParams }: { params: Param
         <h1>{plan.name[locale]}</h1>
         {created ? <p className={content.message} data-tone="ok" role="status">{m.admin.plans.created}</p> : null}
       </div>
-      <PlanEditor locale={locale} dict={m} plan={plan} />
+      <PlanEditor locale={locale} dict={m} reauth={dict.admin.reauth} plan={plan} />
     </>
   );
 }

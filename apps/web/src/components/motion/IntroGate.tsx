@@ -156,7 +156,6 @@ export function IntroGate({ otherLocale, otherHref, labels }: Props) {
       <div className={styles.gateGlow} aria-hidden="true" />
       <div className={styles.gateCentre}>
         <Image src={LOGO.colorOnDark.src} width={200} height={Math.round((200 * LOGO.colorOnDark.height) / LOGO.colorOnDark.width)} alt="" priority unoptimized className={styles.gateLogo} />
-        <span className={styles.gateBall} aria-hidden="true" />
         <p id="intro-title" className={styles.gateTitle}>{labels.title}</p>
         <div className={styles.gateActions}>
           <button ref={enterRef} type="button" className="btn btn-primary" onClick={() => { leave(); }}>

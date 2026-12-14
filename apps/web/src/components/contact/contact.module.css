@@ -1,40 +1,84 @@
-.form { display: grid; gap: var(--as-space-4); max-inline-size: 40rem; }
-.field { display: grid; gap: var(--as-space-1); }
-.label { font-weight: var(--as-w-subtitle); }
+/* Contact form on a dark cel: fields are pencil baselines that ink in green on focus, the message
+   is ruled like paper, and a bouncing ball moves one key per completed field. */
+.form { --pencil-line: rgb(255 255 255 / 0.5); display: grid; gap: var(--as-space-6); }
+
+/* Bouncing-ball progress chart (decorative; each field reports its own state in text). */
+.chart { display: block; inline-size: 100%; block-size: auto; margin-block-end: calc(var(--as-space-2) * -1); overflow: visible; }
+.chartArc { fill: none; stroke: rgb(228 67 69 / 0.55); stroke-width: 1.5; stroke-dasharray: 4 6; }
+.chartGround { stroke: rgb(255 255 255 / 0.18); stroke-width: 1; }
+.chartKey { fill: transparent; stroke: rgb(255 255 255 / 0.4); stroke-width: 1.5; transition: fill 300ms ease, stroke 300ms ease; }
+.chartKey[data-lit] { fill: var(--as-green-light); stroke: var(--as-green-light); }
+.chartGhost { fill: url(#contact-ball); opacity: 0.22; }
+.chartBall { fill: url(#contact-ball); transform-box: fill-box; transform-origin: 50% 100%; }
+/* In Arabic the ball travels right to left, like the reading. */
+:dir(rtl) .chart { transform: scaleX(-1); }
+
+.field { display: grid; gap: var(--as-space-2); }
+.label { font-weight: var(--as-w-subtitle); color: var(--as-ink); }
 .input {
   inline-size: 100%;
   min-block-size: 48px;
-  padding: var(--as-space-3) var(--as-space-4);
-  border: 1px solid var(--as-line-strong);
-  border-radius: var(--as-radius-sm);
-  background: var(--as-surface);
+  padding: var(--as-space-2) var(--as-space-1);
+  border: 0;
+  border-radius: 0;
+  /* Two baselines: the green ink line (drawn in on focus) over the pencil line. */
+  background:
+    linear-gradient(var(--as-green-light), var(--as-green-light)) no-repeat 0 100% / 0% 3px,
+    linear-gradient(var(--pencil-line), var(--pencil-line)) no-repeat 0 100% / 100% 1.5px;
   color: var(--as-ink);
   font: inherit;
+  font-size: var(--as-text-lead);
   font-weight: var(--as-w-note);
+  caret-color: var(--as-yellow);
 }
-textarea.input { resize: vertical; min-block-size: 10rem; }
-.input:hover { border-color: var(--as-line-strong); }
-.input:focus-visible { outline: 3px solid var(--as-focus); outline-offset: 1px; border-color: var(--as-ink); }
-.input[aria-invalid="true"] { border-color: var(--as-danger); border-width: 2px; }
+:dir(rtl) .input { background-position: 100% 100%, 100% 100%; }
+.input:focus { outline: none; background-size: 100% 3px, 100% 1.5px; }
+.input:focus-visible { outline: 2px solid var(--as-focus); outline-offset: 4px; }
+/* Ruled paper for the message: a rule under each line of text. */
+textarea.input {
+  --rule: 2rem;
+  resize: vertical;
+  min-block-size: calc(var(--rule) * 6 + 0.5rem);
+  padding-block: 0.25rem;
+  line-height: var(--rule);
+  font-size: 1.0625rem;
+  background:
+    linear-gradient(var(--as-green-light), var(--as-green-light)) no-repeat 0 100% / 0% 3px,
+    repeating-linear-gradient(to bottom, transparent 0 calc(var(--rule) - 1px), rgb(255 255 255 / 0.2) calc(var(--rule) - 1px) var(--rule)) 0 0.25rem / 100% auto local,
+    linear-gradient(var(--pencil-line), var(--pencil-line)) no-repeat 0 100% / 100% 1.5px;
+}
+:dir(rtl) textarea.input { background-position: 100% 100%, 0 0.25rem, 100% 100%; }
+textarea.input:focus { background-size: 100% 3px, 100% auto, 100% 1.5px; }
+.input[aria-invalid="true"] { background: linear-gradient(var(--as-danger), var(--as-danger)) no-repeat 0 100% / 100% 3px; }
+/* Browser autofill keeps the dark cel instead of painting the field pale yellow. */
+.input:-webkit-autofill {
+  -webkit-text-fill-color: var(--as-ink);
+  box-shadow: inset 0 0 0 100px #151515;
+  transition: background-color 9999s;
+}
 .hint, .error { margin: 0; min-block-size: 1.2em; font-size: var(--as-text-meta); }
 .hint { color: var(--as-ink-soft); font-weight: var(--as-w-note); }
 .error { color: var(--as-danger); font-weight: var(--as-w-subtitle); }
 .formError { margin: 0; padding: var(--as-space-3) var(--as-space-4); border-inline-start: 4px solid var(--as-danger); background: rgb(228 67 69 / 0.12); }
 .trap { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); }
-.sent {
-  display: grid;
-  justify-items: start;
-  gap: var(--as-space-3);
-  max-inline-size: 40rem;
-  padding: var(--as-space-8);
-  border-radius: var(--as-radius-lg);
-  border: 1px solid var(--as-line);
-  background: var(--as-surface);
-}
+.form :global(.btn) { justify-self: start; min-inline-size: 12rem; }
+
+.sent { display: grid; justify-items: start; gap: var(--as-space-3); padding-block: var(--as-space-4); }
 .sentTitle { margin: 0; }
 .sentBall { inline-size: 40px; block-size: 40px; border-radius: 50%; background: var(--as-gradient-ball); }
+
 @media (prefers-reduced-motion: no-preference) {
+  .input { transition: background-size 450ms var(--ease-out); }
+  .chartTravel { transition: transform 520ms linear; }
+  .chartBall { animation: hop 520ms both; }
   .sentBall { animation: sent-bounce 700ms var(--ease-out) both; }
+}
+/* One hop between keys: slow out of the ground, slow at the top, fast down, squash on landing. */
+@keyframes hop {
+  0% { transform: translateY(0) scale(1.15, 0.85); animation-timing-function: cubic-bezier(0.2, 0.6, 0.4, 1); }
+  45% { transform: translateY(-48px) scale(0.92, 1.1); animation-timing-function: cubic-bezier(0.6, 0, 0.8, 0.4); }
+  88% { transform: translateY(0) scale(1.2, 0.8); }
+  100% { transform: none; }
 }
 @keyframes sent-bounce {
   0% { transform: translateY(-40px) scale(1, 1); }

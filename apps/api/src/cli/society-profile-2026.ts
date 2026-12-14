@@ -25,11 +25,11 @@ export interface Person {
 
 export const ABOUT = {
   intro: l(
-    "جمعية تقنية متخصصة في رعاية كل ما يندرج فنون الرسوم المتحركة تأسست في 1443. وتعد الجمعية من أوائل الجمعيات ذات طابع التخصص الفني التكنلوجي. مما يجعلها فريدة من نوعها وفريدة بما تقدم من مبادرات لتطوير صناعة الرسوم المتحركة في المملكة العربية السعودية. تم افتتاح الجمعية وانطلقت بشكل رسمي في عام 1443هـ بترخيص وزارة العمل والتمية الاجتماعية رقم (73739) بذلك انطلقت الجمعية لتقديم التوعية والدعم لفنانين ومحبين الرسوم المتحركة.",
+    "جمعية تقنية متخصصة في رعاية كل ما يندرج فنون الرسوم المتحركة تأسست في 1443. وتعد الجمعية من أوائل الجمعيات ذات طابع التخصص الفني التكنلوجي. مما يجعلها فريدة من نوعها وفريدة بما تقدم من مبادرات لتطوير صناعة الرسوم المتحركة في المملكة العربية السعودية. تم افتتاح الجمعية وانطلقت بشكل رسمي في عام 1443هـ بترخيص وزارة العمل والتنمية الاجتماعية رقم (73739) بذلك انطلقت الجمعية لتقديم التوعية والدعم لفنانين ومحبين الرسوم المتحركة.",
     "A technical society devoted to supporting everything that falls within the arts of animation, founded in 1443 AH. It is one of the first societies of an artistic and technological specialism, which makes it unique in kind and in the initiatives it offers to develop the animation industry in Saudi Arabia. The Society opened and was officially launched in 1443 AH under licence no. (73739) from the Ministry of Labour and Social Development, and set out to offer awareness and support to animation artists and enthusiasts.",
   ),
   purpose: l(
-    "تطوير المحتوى المرتبط بالأنيميشن بشكل مباشر أو غير مباشر بتقديم استشارات متخصصة مع توفير فرص تطويرية بتبادل الخبرات في مجال الرسوم المتحركة وتأسيس مهرجان لأفلام الرسوم المتحركة واستهداف رعاية الشركات المحلية والقطاع الحكومي لتعزيز الهوية الوطنية المرتبطة في الرسوم المتحركة. بالإضافة الي توفير فرص تطويرية بتبادل الخبرات وتصنيف المحتوي التدريبي ومعالجته مما يسهل الوصول له للمهتمين علاوة على رعاية كل ما يندرج تحت تخصص الرسوم المتحرك.",
+    "تطوير المحتوى المرتبط بالأنيميشن بشكل مباشر أو غير مباشر بتقديم استشارات متخصصة مع توفير فرص تطويرية بتبادل الخبرات في مجال الرسوم المتحركة وتأسيس مهرجان لأفلام الرسوم المتحركة واستهداف رعاية الشركات المحلية والقطاع الحكومي لتعزيز الهوية الوطنية المرتبطة في الرسوم المتحركة. بالإضافة إلى توفير فرص تطويرية بتبادل الخبرات وتصنيف المحتوى التدريبي ومعالجته مما يسهل الوصول له للمهتمين علاوة على رعاية كل ما يندرج تحت تخصص الرسوم المتحركة.",
     "To develop animation-related content, directly or indirectly, through specialised consultations; to provide development opportunities through the exchange of experience in animation; to establish an animated film festival and seek sponsorship from local companies and the government sector to strengthen the national identity connected with animation; to provide development opportunities through the exchange of experience and by classifying and processing training content so that it is easy for those interested to reach; and to support everything that falls within the field of animation.",
   ),
   founders: l(
@@ -75,8 +75,8 @@ export const GOALS = l(
   [
     "تطوير المحتوى المرتبط بالأنيميشن بشكل مباشر أو غير مباشر بتقديم استشارات متخصصة.",
     "توفير فرص تطويرية بتبادل الخبرات في مجال الرسوم المتحركة.",
-    "تأسيس مهرجان لأفلام الرسوم المتحركة و استهداف رعاية الشركات المحلية والقطاع الحكومي لتعزيز الهوية الوطنية المرتبطة في الرسوم المتحركة.",
-    "توفير فرص تطويرية بتبادل الخبرات و تصنيف المحتوي التدريبي ومعالجته مما يسهل الوصول له للمهتمين.",
+    "تأسيس مهرجان لأفلام الرسوم المتحركة واستهداف رعاية الشركات المحلية والقطاع الحكومي لتعزيز الهوية الوطنية المرتبطة في الرسوم المتحركة.",
+    "توفير فرص تطويرية بتبادل الخبرات وتصنيف المحتوى التدريبي ومعالجته مما يسهل الوصول له للمهتمين.",
     "رعاية كل ما يندرج تحت تخصص الرسوم المتحركة.",
   ].join("\n"),
   [
@@ -102,7 +102,10 @@ export const BOARD: readonly Person[] = [
   { name: l("عبدالواحد بن محمد بن علي العبدلي", "Abdulwahad Al-Abdali"), role: boardMember, image: "board-abdulwahad-alabdali" },
 ];
 
-/** Profile slide "الجمعية العمومية": the 14 current members, in the slide's numbered order. */
+/**
+ * Profile slide "الجمعية العمومية", in the slide's numbered order. The slide lists 14; Dr. Hamad
+ * Al-Dawsari (no. 14) is no longer a member (Malek, 8 December 2026), so 13 are current.
+ */
 export const ASSEMBLY: readonly Person[] = [
   { name: l("عبدالواحد العبدلي", "Abdulwahad Al-Abdali"), role: none, image: "assembly-01-abdulwahad-alabdali" },
   { name: l("خالد العتين", "Khalid Al-Otein"), role: none, image: "assembly-02-khalid-alotein" },
@@ -118,7 +121,6 @@ export const ASSEMBLY: readonly Person[] = [
   { name: l("محمد عبدالواحد", "Mohammed Abdulwahad"), role: none, image: "assembly-11-mohammed-abdulwahad" },
   { name: l("د. محمد غزالة", "Dr. Mohammed Ghazalah"), role: none, image: null },
   { name: l("أ. طاهر العبدلي", "Taher Al-Abdali"), role: none, image: "assembly-13-taher-alabdali" },
-  { name: l("د. حمد الدوسري", "Dr. Hamad Al-Dawsari"), role: none, image: "assembly-14-hamad-aldawsari" },
 ];
 
 export const ASSEMBLY_TEXT = {
@@ -178,20 +180,24 @@ export const INITIATIVES = [
   },
 ];
 
-/** Profile slide "شركاء النجاح", in the slide's reading order (right to left, top to bottom). */
+/**
+ * Profile slide "شركاء النجاح", in the slide's reading order (right to left, top to bottom).
+ * Origin (14 Dec 2026, developer classification for Malek to confirm): Foundry, Nuke, monday.com and
+ * Microsoft are international; the rest are taken as Saudi, including Arab Act and Gulf Axes.
+ */
 export const PARTNERS = [
-  { slug: "effat-university", title: l("جامعة عفت", "Effat University"), image: "partner-effat-university" },
-  { slug: "society-of-oral-medicine", title: l("جمعية طب الفم", "Society of Oral Medicine"), image: "partner-society-of-oral-medicine" },
-  { slug: "seventies-cafe", title: l("مقهى السبعينات", "Seventies Café"), image: "partner-seventies-cafe" },
-  { slug: "digital-game-association", title: l("جمعية الألعاب الرقمية", "Digital Game Association"), image: "partner-digital-game-association" },
-  { slug: "associations-support-fund", title: l("صندوق دعم الجمعيات", "Associations Support Fund"), image: "partner-associations-support-fund" },
-  { slug: "arab-act", title: l("Arab Act", "Arab Act"), image: "partner-arab-act" },
-  { slug: "khubara", title: l("خبراء", "Khubara"), image: "partner-khubara" },
-  { slug: "gulf-axes", title: l("محاور خليج", "Gulf Axes"), image: "partner-gulf-axes" },
-  { slug: "foundry", title: l("Foundry", "Foundry"), image: "partner-foundry" },
-  { slug: "nuke", title: l("Nuke", "Nuke"), image: "partner-nuke" },
-  { slug: "monday-com", title: l("monday.com", "monday.com"), image: "partner-monday" },
-  { slug: "microsoft", title: l("Microsoft", "Microsoft"), image: "partner-microsoft" },
+  { slug: "effat-university", title: l("جامعة عفت", "Effat University"), image: "partner-effat-university", origin: "saudi" as const },
+  { slug: "society-of-oral-medicine", title: l("جمعية طب الفم", "Society of Oral Medicine"), image: "partner-society-of-oral-medicine", origin: "saudi" as const },
+  { slug: "seventies-cafe", title: l("مقهى السبعينات", "Seventies Café"), image: "partner-seventies-cafe", origin: "saudi" as const },
+  { slug: "digital-game-association", title: l("جمعية الألعاب الرقمية", "Digital Game Association"), image: "partner-digital-game-association", origin: "saudi" as const },
+  { slug: "associations-support-fund", title: l("صندوق دعم الجمعيات", "Associations Support Fund"), image: "partner-associations-support-fund", origin: "saudi" as const },
+  { slug: "arab-act", title: l("Arab Act", "Arab Act"), image: "partner-arab-act", origin: "saudi" as const },
+  { slug: "khubara", title: l("خبراء", "Khubara"), image: "partner-khubara", origin: "saudi" as const },
+  { slug: "gulf-axes", title: l("محاور خليج", "Gulf Axes"), image: "partner-gulf-axes", origin: "saudi" as const },
+  { slug: "foundry", title: l("Foundry", "Foundry"), image: "partner-foundry", origin: "international" as const },
+  { slug: "nuke", title: l("Nuke", "Nuke"), image: "partner-nuke", origin: "international" as const },
+  { slug: "monday-com", title: l("monday.com", "monday.com"), image: "partner-monday", origin: "international" as const },
+  { slug: "microsoft", title: l("Microsoft", "Microsoft"), image: "partner-microsoft", origin: "international" as const },
 ];
 
 /**
@@ -202,7 +208,7 @@ export const POLICIES = {
   /**
    * The Society's data privacy policy (سياسة خصوصية البيانات, Drive: أدلة الحوكمة), Article 5 "the data
    * privacy policy for the Society's website", typed from the page images (the PDF's text layer is
-   * unreadable). Wording as written, including the repeated "ببياناتك أو بياناتك" in point 9.
+   * unreadable). Spelling corrected with the Society's approval (24 Nov 2026), including the repeated word in point 9.
    */
   privacy: l(
     [
@@ -216,7 +222,7 @@ export const POLICIES = {
       "6- وفي حالات استثنائية (كالتحقيقات والقضايا) قد يطّلع موظفو الجهات الرقابية أو من يلزم اطلاعه على ذلك؛ خضوعًا لأحكام القانون وأوامر الجهات القضائية في المملكة.",
       "7- تنطبق سياسة الخصوصية هذه على كافّة الخدمات والتعاملات التي يتم إجراؤها على الموقع إلا في الحالات التي يتمُّ فيها النصُّ على خدمات أو تعاملات ذات خصوصية؛ فإنه يكون لها سياسةُ خصوصية منفصلة، وغير مدمجة بسياسة الخصوصية هذه.",
       "8- على الرغم من ذلك قد يحتوي الموقع على روابط لمواقع إلكترونية أخرى تقع خارج سيطرتنا، ولا تغطيها سياسة الخصوصية هذه، في حال قمت بالوصول إلى مواقع أخرى من خلال استخدام الروابط المتاحة على موقعنا؛ فإنك ستخضع لسياسة الخصوصية المتعلّقة بهذه المواقع، والتي قد تختلف عن سياسة الموقع؛ مما يتطلب منك قراءة سياسة الخصوصية المتعلّقة بتلك المواقع.",
-      "9- في كل الأحوال لن نقوم بالبيع أو التأجير أو المتاجرة ببياناتك أو بياناتك لمصلحة أي طرف ثالث خارج هذا الموقع. وسنحافظ في كافَّة الأوقات على خصوصية كافة بياناتك الشخصية التي نتحصل عليها وسريتها.",
+      "9- في كل الأحوال لن نقوم بالبيع أو التأجير أو المتاجرة ببياناتك لمصلحة أي طرف ثالث خارج هذا الموقع. وسنحافظ في كافَّة الأوقات على خصوصية كافة بياناتك الشخصية التي نتحصل عليها وسريتها.",
       "10- نظرًا للتطوُّر الهائل في مجال التقنية، والتغيُّر في نطاق القوانين المتعلقة بالمجال الإلكتروني؛ فالجمعية تحتفظ بالحقِّ في تعديل بنود سياسة الخصوصية هذه وشروطها في أي وقتٍ تراه ملائماً، ويتم تنفيذ التعديلات على موقع الجمعية، ويتم إخطاركم في حالة إجراء أية تعديلات ذات تأثير عبر موقع الجمعية أو البريد الإلكتروني للمستخدم إن وجد.",
     ].join("\n\n"),
     [

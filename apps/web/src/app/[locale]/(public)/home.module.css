@@ -3,7 +3,8 @@
  * `translate` property, so never centre those layers with `translate` here (use inset/margins).
  * Each section below the hero borrows one tool from the animation craft (screen and countdown
  * leader, animation paper and onion skins, zoetrope, light table, bouncing-ball exercise, membership
- * cards, cinema poster, assembly chamber, end credits). Scroll-linked effects read --p from
+ * cards, cinema poster, end credits; About and governance are the model sheet in
+ * components/sections/aboutSheet.module.css). Scroll-linked effects read --p from
  * MotionEngine and default to their finished state (--p: 1) without JS or under reduced motion.
  * Artwork motion exceptions (decorative, off under reduced motion): ring rotation 140s, orbits
  * 36s/60s, scroll-cue bounce 1.4s, hero entrance 900ms, field-name loops (hover/focus only) at
@@ -14,7 +15,7 @@
 .actions { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--as-space-3); }
 .sectionLink { margin-block-start: var(--as-space-8); font-weight: var(--as-w-subtitle); }
 
-.hero, .video, .about, .objectives, .fields, .membership, .projects, .governance, .credits {
+.hero, .video, .objectives, .fields, .membership, .projects, .credits {
   position: relative;
   isolation: isolate;
   overflow-x: clip; /* floating art may bleed past the edges without page scroll */
@@ -81,14 +82,12 @@
 }
 .orbitBallGreen { background: linear-gradient(180deg, var(--as-yellow), var(--as-green)); inline-size: 12px; block-size: 12px; inset-block-start: -6px; }
 .heroBlobA { position: absolute; inset-block-start: 14%; inset-inline-start: -3%; inline-size: clamp(7rem, 16vw, 15rem); block-size: auto; opacity: 0.9; }
-.heroBlobB { position: absolute; inset-block-end: 6%; inset-inline-end: 4%; inline-size: clamp(6rem, 12vw, 12rem); block-size: auto; rotate: 140deg; }
+.heroBlobB { position: absolute; inset-block-end: 6%; inset-inline-end: 4%; inline-size: clamp(5rem, 9vw, 9rem); block-size: auto; }
 .heroArc { position: absolute; inset-block-end: -18%; inset-inline-start: -10%; inline-size: clamp(14rem, 34vw, 32rem); block-size: auto; opacity: 0.85; }
 :dir(rtl) .heroArc { scale: -1 1; }
 .heroBallsA { position: absolute; inset-block-start: 18%; inset-inline-end: 8%; inline-size: clamp(8rem, 16vw, 14rem); block-size: auto; }
 .heroBallsB { position: absolute; inset-block-end: 20%; inset-inline-start: 10%; inline-size: clamp(6rem, 12vw, 10rem); block-size: auto; opacity: 0.8; }
-.heroRibbon { position: absolute; inset-block-start: -6%; inset-inline-end: -12%; inline-size: clamp(16rem, 36vw, 34rem); block-size: auto; opacity: 0.75; rotate: -12deg; -webkit-mask-image: radial-gradient(closest-side, #000 50%, transparent); mask-image: radial-gradient(closest-side, #000 50%, transparent); }
 @media (max-width: 47.99rem) {
-  .heroRibbon { opacity: 0.45; }
   .heroBallsB, .heroBlobA { opacity: 0.5; }
 }
 
@@ -246,40 +245,7 @@
     clamp(0, calc((var(--k) + 1 - var(--q) * 3) * 40), 1)
   );
 }
-/* ---------- 3. About: animation paper on a light table ---------- */
-.about { --p: 1; padding-block: var(--as-space-16) var(--as-space-24); }
-.aboutRings {
-  position: absolute;
-  z-index: -1;
-  inset-block-start: -4rem;
-  inset-inline-end: -14rem;
-  inline-size: 44rem;
-  block-size: auto;
-  opacity: 0.4;
-}
-.paper {
-  /* Back to the light tokens: ink on white paper. */
-  --as-canvas: var(--as-white);
-  --as-ink: var(--as-black);
-  --as-ink-soft: #3d3d3d;
-  --as-line: rgb(0 0 0 / 0.1);
-  --as-line-strong: rgb(0 0 0 / 0.22);
-  --as-focus: var(--as-black);
-  --as-accent-bg: var(--as-black);
-  --as-accent-bg-hover: #262626;
-  --as-accent-ink: var(--as-white);
-  color-scheme: light;
-  position: relative;
-  padding: clamp(4rem, 3rem + 4vw, 7rem) clamp(1.5rem, 0.5rem + 5vw, 6rem) clamp(2.5rem, 2rem + 3vw, 5rem);
-  border-radius: 4px;
-  background: var(--as-white);
-  color: var(--as-ink);
-  box-shadow:
-    0 0 0 1px rgb(255 255 255 / 0.4),
-    0 0 90px -10px rgb(236 216 93 / 0.28),
-    0 40px 120px -40px rgb(255 255 255 / 0.18);
-}
-/* Peg-bar holes: one round hole between two slots, punched through to the black page. */
+/* Peg-bar holes (used by the light-table sheet in Fields). */
 .pegs {
   position: absolute;
   inset-block-start: 1.25rem;
@@ -291,52 +257,6 @@
 }
 .pegs span { inline-size: 3.75rem; block-size: 0.9rem; border-radius: 1rem; background: var(--as-black); }
 .pegs span:nth-child(2) { inline-size: 1.1rem; block-size: 1.1rem; }
-.paperHeading {
-  margin-block-end: var(--as-space-8);
-  font-size: var(--as-text-lead);
-  font-weight: var(--as-w-subtitle);
-  color: var(--as-ink-soft);
-}
-.statement {
-  margin: 0;
-  max-inline-size: 30ch;
-  font-size: clamp(1.75rem, 1rem + 2.8vw, 3.4rem);
-  font-weight: var(--as-w-title);
-  line-height: 1.3;
-}
-:lang(en) .statement { line-height: 1.18; letter-spacing: -0.015em; }
-/* Pencil (light green construction line) → ink, word by word. */
-.statement span {
-  --w: clamp(0, calc((var(--p, 1) * 1.6 * var(--n) - var(--i)) / 4), 1);
-  color: color-mix(in srgb, var(--as-black) calc(var(--w) * 100%), #b9dcab);
-}
-.aims {
-  display: grid;
-  gap: var(--as-space-2) var(--as-space-12);
-  list-style: none;
-  margin: var(--as-space-16) 0 0;
-  padding: var(--as-space-6) 0 0;
-  border-block-start: 1px solid var(--as-line-strong);
-}
-@media (min-width: 48rem) { .aims { grid-template-columns: 1fr 1fr; } }
-.aims li {
-  --o: calc(3px + (1 - var(--p, 1)) * 36px);
-  position: relative;
-  isolation: isolate;
-  padding-block: var(--as-space-2);
-  font-size: clamp(1.35rem, 1rem + 1.2vw, 2rem);
-  font-weight: var(--as-w-title);
-  line-height: var(--as-leading-tight);
-}
-.ghostPrev, .ghostNext {
-  position: absolute;
-  inset: var(--as-space-2) 0 auto;
-  z-index: -1;
-  pointer-events: none;
-}
-.ghostPrev { color: rgb(228 67 69 / 0.42); translate: calc(-1 * var(--o)) calc(-0.35 * var(--o)); }
-.ghostNext { color: rgb(94 171 100 / 0.55); translate: var(--o) calc(0.35 * var(--o)); }
-.aimKey { position: relative; }
 
 /* ---------- 4. Objectives: zoetrope ---------- */
 .objectives { --p: 1; padding-block: var(--as-space-16); }
@@ -670,73 +590,6 @@
   color: rgb(255 255 255 / 0.72);
 }
 .posterMore { font-weight: var(--as-w-subtitle); color: var(--as-yellow); text-decoration: underline; text-underline-offset: 0.3em; }
-
-/* ---------- 8–9. Governance: assembly chamber ---------- */
-.governance { --p: 1; padding-block: var(--as-space-24); }
-.chamber { position: relative; max-inline-size: 56rem; margin-inline: auto; }
-.hemicycle { display: block; inline-size: 100%; block-size: auto; }
-:dir(rtl) .hemicycle { scale: -1 1; }
-.seat { fill: var(--as-green); opacity: clamp(0.12, calc((var(--p) * 1.5 - var(--s)) * 5), 1); }
-.seat[data-row="1"] { fill: var(--as-green-light); }
-.seat[data-row="2"] { fill: var(--as-yellow); }
-.seat[data-row="3"] { fill: var(--as-red); }
-.chamberTitle {
-  margin: var(--as-space-4) auto 0;
-  max-inline-size: 16ch;
-  font-size: var(--as-text-h2);
-  text-align: center;
-}
-@media (min-width: 48rem) {
-  .chamberTitle { position: absolute; inset-inline: 26%; inset-block-end: 0; margin: 0 auto; font-size: var(--as-text-h2); max-inline-size: none; line-height: 1.1; }
-  :lang(ar) .chamberTitle { line-height: 1.3; }
-}
-.govGrid {
-  display: grid;
-  gap: var(--as-space-12);
-  margin-block-start: var(--as-space-16);
-  padding-block-start: var(--as-space-8);
-  border-block-start: 1px solid var(--as-line-strong);
-}
-@media (min-width: 64rem) {
-  .govGrid { grid-template-columns: 1.4fr 1fr; gap: var(--as-space-16); }
-}
-.govHead { margin: 0 0 var(--as-space-4); font-size: var(--as-text-h3); }
-.govBody { margin: 0; color: var(--as-ink-soft); max-inline-size: 60ch; }
-.rule {
-  position: relative;
-  margin: var(--as-space-8) 0 0;
-  padding-inline-start: var(--as-space-12);
-  font-size: var(--as-text-lead);
-  font-weight: var(--as-w-subtitle);
-  max-inline-size: 44ch;
-}
-.rule::before {
-  content: "";
-  position: absolute;
-  inset-inline-start: 0;
-  inset-block-start: 0.2em;
-  inline-size: 1.5rem;
-  block-size: 1.5rem;
-  border-radius: 50%;
-  background: var(--as-gradient-ball);
-}
-.board {
-  padding: var(--as-space-8);
-  border: 1.5px dashed var(--as-line-strong);
-  border-radius: var(--as-radius-md);
-}
-.boardEmpty { margin: 0 0 var(--as-space-2); font-size: var(--as-text-lead); font-weight: var(--as-w-subtitle); }
-.textLink {
-  display: inline-flex;
-  align-items: center;
-  min-block-size: 44px;
-  margin-block-start: var(--as-space-4);
-  font-weight: var(--as-w-subtitle);
-  color: var(--as-ink);
-  text-decoration-color: var(--as-green);
-  text-decoration-thickness: 2px;
-  text-underline-offset: 0.3em;
-}
 
 /* ---------- 10–11. End credits ---------- */
 .credits { padding-block: var(--as-space-24) var(--as-space-8); }

@@ -23,8 +23,8 @@
   position: absolute;
   inset: 0;
   background:
-    linear-gradient(to top, var(--as-canvas) 4%, transparent 46%),
-    linear-gradient(to var(--fade-dir, right), var(--as-canvas) 6%, transparent 58%);
+    linear-gradient(to top, rgb(0 0 0 / 0.6) 4%, transparent 46%),
+    linear-gradient(to var(--fade-dir, right), rgb(0 0 0 / 0.55) 6%, transparent 58%);
 }
 :dir(rtl) .heroLayers::after { --fade-dir: left; }
 .truck {
@@ -55,7 +55,7 @@
   .hero { min-block-size: auto; padding-block: 7.5rem var(--as-space-12); align-items: start; }
   .truck { position: relative; inset: auto; inline-size: 150vw; margin-inline-start: -25vw; margin-block-end: -12vw; }
   .heroLayers { position: relative; z-index: 0; inset: auto; margin-block-start: -2rem; }
-  .heroLayers::after { background: linear-gradient(to top, var(--as-canvas) 2%, transparent 40%); }
+  .heroLayers::after { background: linear-gradient(to top, rgb(0 0 0 / 0.6) 2%, transparent 40%); }
   .hero { display: flex; flex-direction: column; }
   .heroCopy { margin-block-end: 0; }
 }
@@ -81,3 +81,29 @@
 .note { margin-block-start: var(--as-space-6); }
 .back { display: inline-flex; margin-block-start: var(--as-space-6); font-weight: var(--as-w-subtitle); }
 .muted { color: var(--as-ink-soft); }
+
+/* Film hero (About): the intro film sits in the page like light on the night studio's wall.
+   Screen blending drops the film's blacks into the canvas, a soft vignette mask melts its edges,
+   and the existing fades keep the title readable. Loops dissolve through black (HeroFilm). */
+.filmHero { min-block-size: min(92svh, 56rem); isolation: auto; } /* screen-blend the film onto the sky behind, not an empty group */
+.film {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+  mix-blend-mode: screen;
+  filter: saturate(1.1) contrast(1.05);
+  mask-image: radial-gradient(ellipse 75% 70% at 60% 45%, #000 35%, rgb(0 0 0 / 0.55) 62%, transparent 92%);
+  opacity: 0.72;
+  transition: opacity 1.1s ease;
+}
+:dir(rtl) .film { mask-image: radial-gradient(ellipse 75% 70% at 40% 45%, #000 35%, rgb(0 0 0 / 0.55) 62%, transparent 92%); }
+.film[data-state="idle"], .film[data-state="fading"] { opacity: 0; }
+@media (prefers-reduced-motion: reduce) { .film { transition: none; } }
+@media (max-width: 47.99rem) {
+  .filmHero { display: grid; align-items: end; min-block-size: 80svh; padding-block: 7.5rem var(--as-space-12); }
+  .filmHero .heroLayers { position: absolute; inset: 0; z-index: -1; margin: 0; }
+  .filmHero .heroLayers::after { background: linear-gradient(to top, rgb(0 0 0 / 0.65) 18%, transparent 70%); }
+  .film { mask-image: radial-gradient(ellipse 120% 60% at 50% 35%, #000 30%, transparent 85%); }
+}

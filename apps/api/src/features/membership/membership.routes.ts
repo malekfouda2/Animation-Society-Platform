@@ -6,6 +6,7 @@ import {
   simulatePaymentSchema,
   approveSchema,
   createPlanSchema,
+  recordDonationSchema,
   rejectSchema,
   requestChangesSchema,
   saveApplicationSchema,
@@ -14,7 +15,7 @@ import {
 import express, { Router, type Request } from "express";
 import { HttpError } from "../../http/errors.js";
 import { createRateLimiter } from "../../http/rate-limit.js";
-import { requireRole, requireSameOrigin } from "../auth/auth.middleware.js";
+import { requireRecentAuth, requireRole, requireSameOrigin } from "../auth/auth.middleware.js";
 import type { MediaService } from "../media/media.service.js";
 import type { MembershipService } from "./membership.service.js";
 
@@ -120,6 +121,9 @@ export function adminMembershipRouter({ service, publicOrigin }: MembershipDeps)
     const { version, meetingConfirmed } = approveSchema.parse(req.body);
     res.json(await service.approve(authOf(req), param(req, "id"), version, meetingConfirmed));
   });
+  router.post("/admin/applications/:id/donation", requireRecentAuth(), async (req, res) => {
+    res.json(await service.recordDonation(authOf(req), param(req, "id"), recordDonationSchema.parse(req.body)));
+  });
   router.post("/admin/applications/:id/reject", async (req, res) => {
     const { version, reason } = rejectSchema.parse(req.body);
     res.json(await service.reject(authOf(req), param(req, "id"), version, reason));
@@ -131,10 +135,11 @@ export function adminMembershipRouter({ service, publicOrigin }: MembershipDeps)
   router.get("/admin/plans/:id", async (req, res) => {
     res.json(await service.adminPlan(param(req, "id")));
   });
-  router.post("/admin/plans", async (req, res) => {
+  // Prices and plan rules: a recent re-confirmation is required (authenticator code, last 10 minutes).
+  router.post("/admin/plans", requireRecentAuth(), async (req, res) => {
     res.status(201).json(await service.createPlan(authOf(req), createPlanSchema.parse(req.body)));
   });
-  router.patch("/admin/plans/:id", async (req, res) => {
+  router.patch("/admin/plans/:id", requireRecentAuth(), async (req, res) => {
     res.json(await service.updatePlan(authOf(req), param(req, "id"), updatePlanSchema.parse(req.body)));
   });
   return router;

@@ -1,10 +1,11 @@
 "use client";
 
-import { APPLICATION_LIMITS, type AdminApplication } from "@as/contracts";
+import { APPLICATION_LIMITS, DONATION_MIN_MINOR, formatPrice, type AdminApplication, type Locale } from "@as/contracts";
 import { useRouter } from "next/navigation";
 import { useId, useRef, useState } from "react";
 import content from "@/components/admin/content.module.css";
-import type { MembershipDict } from "@/i18n/types";
+import { useReauth } from "@/components/auth/Reauth";
+import type { MembershipDict, ReauthDict } from "@/i18n/types";
 import { callApi } from "@/lib/client-api";
 import styles from "./membership.module.css";
 
@@ -15,7 +16,7 @@ type Mode = "idle" | "changes" | "reject";
  * (with a reason, behind a named confirmation). Each action names the version it was made from, so
  * a decision taken on a stale page is refused rather than overwriting someone else's.
  */
-export function ReviewPanel({ app, dict }: { app: AdminApplication; dict: MembershipDict }) {
+export function ReviewPanel({ app, dict, locale, reauth }: { app: AdminApplication; dict: MembershipDict; locale: Locale; reauth: ReauthDict }) {
   const d = dict.admin.detail;
   const router = useRouter();
   const [mode, setMode] = useState<Mode>("idle");
@@ -26,12 +27,57 @@ export function ReviewPanel({ app, dict }: { app: AdminApplication; dict: Member
   const [met, setMet] = useState(false);
   const meetingId = useId();
   const byRequest = app.plan?.rules.byRequest ?? false;
+  const { guard, prompt } = useReauth(reauth);
+  const [gift, setGift] = useState({ amount: "", date: "", ref: "" });
+  const [giftError, setGiftError] = useState<{ field: "amount" | "date" | "ref" | "form"; key: keyof MembershipDict["errors"] } | null>(null);
+  const [giftBusy, setGiftBusy] = useState(false);
+  const giftId = useId();
+
+  async function recordDonation() {
+    setGiftError(null);
+    const amount = Math.round(Number(gift.amount.replace(/[,\s]/g, "")) * 100);
+    if (!Number.isFinite(amount) || amount < DONATION_MIN_MINOR) { setGiftError({ field: "amount", key: "donation_min" }); document.getElementById(`${giftId}-amount`)?.focus(); return; }
+    if (!gift.date) { setGiftError({ field: "date", key: "date" }); document.getElementById(`${giftId}-date`)?.focus(); return; }
+    if (!gift.ref.trim()) { setGiftError({ field: "ref", key: "required" }); document.getElementById(`${giftId}-ref`)?.focus(); return; }
+    setGiftBusy(true);
+    const res = await guard(() => callApi("POST", `/admin/applications/${app.id}/donation`, { version: app.version, amountMinor: amount, receivedOn: gift.date, reference: gift.ref.trim() }));
+    setGiftBusy(false);
+    if (!res) return;
+    if (!res.ok) { setGiftError({ field: res.fields["amountMinor"] ? "amount" : "form", key: res.fields["amountMinor"] ? "donation_min" : res.code === "conflict" ? "conflict" : "failed" }); return; }
+    setError(null);
+    setDone(d.donationDone);
+    router.refresh();
+  }
+  const giftField = (key: "amount" | "date" | "ref", label: string, hint: string, input: { type?: string; inputMode?: "decimal" }) => (
+    <div className={content.field}>
+      <label htmlFor={`${giftId}-${key}`} className={content.label}>{label}</label>
+      <input id={`${giftId}-${key}`} className={content.input} value={gift[key]} dir="ltr" type={input.type ?? "text"} inputMode={input.inputMode} maxLength={key === "ref" ? 80 : 20} aria-invalid={giftError?.field === key ? true : undefined} aria-describedby={`${giftId}-${key}-msg`} onChange={(e) => { const v = e.currentTarget.value; setGift((g) => ({ ...g, [key]: v })); if (giftError?.field === key) setGiftError(null); }} />
+      <p id={`${giftId}-${key}-msg`} className={giftError?.field === key ? content.error : content.hint} aria-live="polite">{giftError?.field === key ? dict.errors[giftError.key] : hint}</p>
+    </div>
+  );
+  const donation = byRequest ? (
+    <div className={styles.decisionActions}>
+      <h3 className={styles.planName}>{d.donationTitle}</h3>
+      {app.donation ? (
+        <p>{d.donationRecorded.replace("{amount}", formatPrice(app.donation.amountMinor, "SAR", locale)).replace("{date}", app.donation.receivedOn).replace("{ref}", app.donation.reference)}</p>
+      ) : (
+        <>
+          <p className={content.hint}>{d.donationLead}</p>
+          {giftField("amount", d.donationAmount, d.donationAmountHint, { inputMode: "decimal" })}
+          {giftField("date", d.donationDate, "", { type: "date" })}
+          {giftField("ref", d.donationRef, "", {})}
+          <button type="button" className="btn btn-secondary" aria-busy={giftBusy || undefined} onClick={() => { void recordDonation(); }}>{giftBusy ? d.donationSaving : d.donationSave}</button>
+          {giftError?.field === "form" ? <p role="alert" className={content.message} data-tone="error">{dict.errors[giftError.key]}</p> : null}
+        </>
+      )}
+    </div>
+  ) : null;
   const textId = useId();
   const textRef = useRef<HTMLTextAreaElement>(null);
   const openerRef = useRef<HTMLButtonElement | null>(null);
 
   if (app.status !== "submitted") {
-    const note = app.status === "approved" || app.status === "rejected" ? d.decided[app.status] : d.waiting[app.status];
+    const note = app.status === "approved" && app.canPay ? d.awaitingPayment : app.status === "approved" || app.status === "rejected" ? d.decided[app.status] : d.waiting[app.status];
     return (
       <section className={styles.decision} aria-labelledby="decision-title">
         <h2 id="decision-title">{d.decide}</h2>
@@ -46,6 +92,10 @@ export function ReviewPanel({ app, dict }: { app: AdminApplication; dict: Member
     if (kind !== "approve" && text.trim() === "") {
       setError("required");
       textRef.current?.focus();
+      return;
+    }
+    if (kind === "approve" && byRequest && !app.donation) {
+      setError("donation_required");
       return;
     }
     if (kind === "approve" && byRequest && !met) {
@@ -85,6 +135,8 @@ export function ReviewPanel({ app, dict }: { app: AdminApplication; dict: Member
     <section className={styles.decision} aria-labelledby="decision-title">
       <h2 id="decision-title">{d.decide}</h2>
       <p className={content.hint}>{d.decideLead}</p>
+      {done ? <p role="status" className={content.message} data-tone="ok">{done}</p> : null}
+      {mode === "idle" ? donation : null}
       {mode === "idle" ? (
         <div className={styles.decisionActions}>
           <p>{d.approveLead}</p>
@@ -132,6 +184,7 @@ export function ReviewPanel({ app, dict }: { app: AdminApplication; dict: Member
         </form>
       )}
       {error && mode === "idle" ? <p role="alert" className={content.message} data-tone="error">{dict.errors[error]}</p> : null}
+      {prompt}
     </section>
   );
 }

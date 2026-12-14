@@ -56,6 +56,7 @@ export function SiteFooter({ locale, dict }: { locale: Locale; dict: Dictionary 
             {POLICY_KEYS.map((slug) => (
               <li key={slug}><Link href={`/${locale}/policies#${slug}`}>{POLICY_TITLES[slug][locale]}</Link></li>
             ))}
+            <li><Link href={`/${locale}/governance`}>{dict.nav.governance}</Link></li>
           </ul>
         </nav>
       </div>

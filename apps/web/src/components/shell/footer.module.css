@@ -60,7 +60,7 @@
 .col a {
   display: inline-flex;
   align-items: center;
-  min-block-size: 40px;
+  min-block-size: 44px;
   color: rgb(255 255 255 / 0.86);
   text-decoration: none;
 }

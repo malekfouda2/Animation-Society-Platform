@@ -161,6 +161,9 @@ export const EMPTY_ANSWERS: ApplicationAnswers = { fullName: "", fullNameEn: "",
 
 const ARABIC_NAME = /^(?=.*\p{L})[\p{Script=Arabic}\p{M}\s.'’-]+$/u;
 const LATIN_NAME = /^(?=.*\p{L})[\p{Script=Latin}\p{M}\s.'’-]+$/u;
+/** The card name in Arabic letters, and in English (Latin) letters. */
+export const isArabicName = (s: string) => ARABIC_NAME.test(s.trim());
+export const isLatinName = (s: string) => LATIN_NAME.test(s.trim());
 
 /** Whole years between a YYYY-MM-DD birth date and `today` (UTC calendar days). */
 export function ageOn(birthDate: string, today: Date): number {
@@ -245,6 +248,19 @@ const reason = z.string().trim().min(1, "required").max(APPLICATION_LIMITS.messa
 export const requestChangesSchema = z.object({ version: z.number().int().min(0), message: reason }).strict();
 export const rejectSchema = z.object({ version: z.number().int().min(0), reason }).strict();
 /** `meetingConfirmed`: required for by-request plans; the administrator states the external meeting took place. */
+/** Article 10: an unrestricted donation of not less than SAR 100,000, in halalas. */
+export const DONATION_MIN_MINOR = 10_000_000;
+/** Records a supporting member's donation (bank transfer from the member's own account). */
+export const recordDonationSchema = z
+  .object({
+    version: z.number().int().min(0),
+    amountMinor: z.number().int("donation_min").min(DONATION_MIN_MINOR, "donation_min").max(100_000_000_000, "donation_min"),
+    receivedOn: z.iso.date("date"),
+    reference: z.string().trim().min(1, "required").max(80, "too_long"),
+  })
+  .strict();
+
+export type RecordDonationInput = z.infer<typeof recordDonationSchema>;
 export const approveSchema = z.object({ version: z.number().int().min(0), meetingConfirmed: z.boolean().default(false) }).strict();
 
 export const applicationEventSchema = z.object({
@@ -288,6 +304,13 @@ export const memberApplicationSchema = z.object({
   history: z.array(applicationEventSchema),
   /** The recorded payment for this application attempt, if any. */
   payment: applicationPaymentSchema.nullable(),
+  /**
+   * Approved in a later year than it was paid (for example paid in December, approved in January):
+   * the new year's fee is due before the membership starts (Malek, 24 Nov 2026).
+   */
+  canPay: z.boolean(),
+  /** When `canPay`: the fee for the months left in this financial year, and when it ends. */
+  due: z.object({ amountMinor: z.number(), months: z.number(), periodEnd: z.string(), currency: z.enum(CURRENCIES) }).nullable(),
   /** Rejected: when the applicant may apply again. */
   reapplyAt: z.string().nullable(),
   canReapply: z.boolean(),
@@ -339,13 +362,15 @@ export const adminApplicationEventSchema = applicationEventSchema.extend({
   actorEmail: z.string().nullable(),
 });
 
-export const adminApplicationSchema = memberApplicationSchema.omit({ history: true, reapplyAt: true, canReapply: true }).extend({
+export const adminApplicationSchema = memberApplicationSchema.omit({ history: true, reapplyAt: true, canReapply: true, due: true }).extend({
   email: z.string(),
   accountName: z.string(),
   /** The plan currently chosen in the draft, for staff reading a draft that was never submitted. */
   currentPlan: publicPlanSchema.nullable(),
   createdAt: z.string(),
   updatedAt: z.string(),
+  /** Supporting membership: the donation the Society received by bank transfer, as recorded by an administrator. */
+  donation: z.object({ amountMinor: z.number(), receivedOn: z.string(), reference: z.string(), recordedAt: z.string() }).nullable(),
   history: z.array(adminApplicationEventSchema),
 });
 export type AdminApplication = z.infer<typeof adminApplicationSchema>;

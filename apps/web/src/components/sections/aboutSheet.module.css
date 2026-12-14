@@ -1,0 +1,262 @@
+/*
+ * Home About section as a model sheet drawn on the night-studio page: corner field-guide marks,
+ * a title block of official facts, the mission as a timing chart, and the governance "cast" in the
+ * assembly chamber. Red-pencil lines are construction (decorative); brand colours only.
+ * --p comes from MotionEngine (data-progress); it is 1 without JS or under reduced motion, so the
+ * arch is drawn and every key is lit.
+ */
+.about {
+  --p: 1;
+  --pencil: rgb(228 67 69 / 0.6);
+  --pencil-soft: rgb(228 67 69 / 0.32);
+  position: relative;
+  isolation: isolate;
+  overflow-x: clip;
+  padding-block: var(--as-space-16) var(--as-space-24);
+}
+.sheet { position: relative; padding-block: var(--as-space-12); }
+
+/* 12-field guide corners, as printed on layout paper. */
+.fieldMarks { position: absolute; inset: 0; pointer-events: none; }
+.fieldMarks span { position: absolute; inline-size: 2.5rem; block-size: 2.5rem; border: 0 solid var(--pencil); }
+.fieldMarks span:nth-child(1) { inset-block-start: 0; inset-inline-start: 0; border-block-start-width: 2px; border-inline-start-width: 2px; }
+.fieldMarks span:nth-child(2) { inset-block-start: 0; inset-inline-end: 0; border-block-start-width: 2px; border-inline-end-width: 2px; }
+.fieldMarks span:nth-child(3) { inset-block-end: 0; inset-inline-start: 0; border-block-end-width: 2px; border-inline-start-width: 2px; }
+.fieldMarks span:nth-child(4) { inset-block-end: 0; inset-inline-end: 0; border-block-end-width: 2px; border-inline-end-width: 2px; }
+
+/* ---------- Head: vision as the headline, facts in the title block ---------- */
+.head { display: grid; gap: var(--as-space-12); padding-inline: clamp(0rem, 2vw, var(--as-space-8)); }
+@media (min-width: 64rem) { .head { grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: var(--as-space-16); } }
+.title { margin: 0 0 var(--as-space-6); font-size: var(--as-text-lead); font-weight: var(--as-w-subtitle); color: var(--as-yellow); }
+.vision { margin: 0; }
+.visionText { margin: 0; }
+.visionText p {
+  margin: 0;
+  max-inline-size: 22ch;
+  font-size: clamp(2rem, 1.1rem + 3.4vw, 4.4rem);
+  font-weight: var(--as-w-title);
+  line-height: 1.1;
+  text-wrap: balance;
+}
+:lang(ar) .visionText p { line-height: 1.4; max-inline-size: 24ch; }
+.visionCaption {
+  display: flex;
+  align-items: center;
+  gap: var(--as-space-3);
+  margin-block-start: var(--as-space-4);
+  font-size: var(--as-text-secondary);
+  font-weight: var(--as-w-subtitle);
+  color: var(--as-ink-soft);
+}
+.visionCaption::before { content: ""; inline-size: 2.5rem; block-size: 2px; background: var(--as-gradient-arc); }
+.intro {
+  margin: var(--as-space-12) 0 0;
+  max-inline-size: 62ch;
+  font-size: var(--as-text-lead);
+  line-height: 1.7;
+  color: var(--as-ink-soft);
+}
+
+.titleBlock {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin: 0;
+  min-inline-size: min(100%, 20rem);
+  border: 1.5px solid var(--as-line-strong);
+}
+.titleCell { padding: var(--as-space-4) var(--as-space-6); border-block-end: 1.5px solid var(--as-line-strong); }
+.titleCell:nth-child(odd) { border-inline-end: 1.5px solid var(--as-line-strong); }
+.titleCell:nth-last-child(-n + 2) { border-block-end: 0; }
+.titleCell dt { font-size: var(--as-text-meta); font-weight: var(--as-w-subtitle); color: var(--as-ink-soft); }
+.titleCell dd { margin: var(--as-space-1) 0 0; font-size: var(--as-text-h3); font-weight: var(--as-w-title); line-height: 1.2; font-variant-numeric: tabular-nums; }
+
+/* ---------- Mission: a timing chart ---------- */
+.subTitle { margin: 0 0 var(--as-space-8); font-size: var(--as-text-h3); }
+.mission { margin-block-start: var(--as-space-24); padding-inline: clamp(0rem, 2vw, var(--as-space-8)); }
+.chart { position: relative; list-style: none; margin: 0; padding: 0; display: grid; }
+/* The chart's line: vertical on narrow screens, horizontal on wide ones. */
+.chart::before {
+  content: "";
+  position: absolute;
+  inset-block: 0.55rem 0;
+  inset-inline-start: 0.5rem;
+  inline-size: 2px;
+  background: var(--as-line-strong);
+}
+.key {
+  /* 0 → 1 as the playhead (scroll) reaches this key. */
+  --lit: clamp(0, calc(var(--p) * 1.5 * (var(--count) + 1) - var(--k) - 0.5), 1);
+  position: relative;
+  padding-inline-start: var(--as-space-12);
+  padding-block-end: var(--as-space-8);
+}
+.keyMark {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  inline-size: 1.1rem;
+  block-size: 1.1rem;
+  rotate: 45deg;
+  border: 2px solid var(--as-yellow);
+  background: color-mix(in srgb, var(--as-yellow) calc(var(--lit) * 100%), var(--as-black));
+  box-shadow: 0 0 calc(var(--lit) * 18px) rgb(236 216 93 / 0.55);
+}
+/* In-betweens: eased spacing, closing up as they near the next key (slow in). */
+.inbetweens { position: absolute; inset-block: 1.6rem 0; inset-inline-start: 0.15rem; inline-size: 0.8rem; }
+.inbetweens span { position: absolute; inset-inline: 0; block-size: 2px; background: var(--as-ink-soft); opacity: 0.7; }
+.inbetweens span:nth-child(1) { inset-block-start: 28%; }
+.inbetweens span:nth-child(2) { inset-block-start: 52%; }
+.inbetweens span:nth-child(3) { inset-block-start: 70%; }
+.inbetweens span:nth-child(4) { inset-block-start: 83%; }
+.key:last-child .inbetweens { display: none; }
+.aim {
+  display: block;
+  max-inline-size: 34ch;
+  font-size: var(--as-text-lead);
+  font-weight: var(--as-w-subtitle);
+  line-height: 1.45;
+  color: color-mix(in srgb, var(--as-ink) calc(55% + var(--lit) * 45%), transparent);
+}
+@media (min-width: 64rem) {
+  .chart { grid-template-columns: repeat(var(--count), minmax(0, 1fr)); }
+  .chart::before { inset-block: 0.55rem auto; inset-inline: 0.5rem 0; inline-size: auto; block-size: 2px; }
+  .key { padding: var(--as-space-12) var(--as-space-8) 0 0; padding-inline: 0 var(--as-space-8); }
+  .inbetweens { inset-block: 0.15rem auto; inset-inline: 1.6rem 0; inline-size: auto; block-size: 0.8rem; }
+  .inbetweens span { inset-block: 0; inset-inline: auto; inline-size: 2px; block-size: auto; }
+  .inbetweens span:nth-child(1) { inset-inline-start: 28%; }
+  .inbetweens span:nth-child(2) { inset-inline-start: 52%; }
+  .inbetweens span:nth-child(3) { inset-inline-start: 70%; }
+  .inbetweens span:nth-child(4) { inset-inline-start: 83%; }
+  .aim { font-size: var(--as-text-body); }
+}
+
+/* ---------- Governance: the cast in the assembly chamber ---------- */
+.governance { margin-block-start: var(--as-space-24); text-align: center; }
+.chamber { position: relative; max-inline-size: 60rem; margin-inline: auto; }
+.arch { display: none; }
+.faces { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: var(--as-space-2); }
+.face {
+  position: relative;
+  inline-size: 3rem;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  overflow: hidden;
+  background: var(--as-gradient-ball);
+  box-shadow: 0 0 0 3px #101410, 0 0 0 5px var(--as-green-light);
+}
+.faceImg { display: block; inline-size: 100%; block-size: 100%; object-fit: cover; }
+.faceInitial, .leadInitial { display: grid; place-items: center; inline-size: 100%; block-size: 100%; color: var(--as-black); font-weight: var(--as-w-title); }
+.stage { margin-block-start: var(--as-space-12); }
+.stageLabel { margin: 0 0 var(--as-space-6); font-size: var(--as-text-secondary); font-weight: var(--as-w-subtitle); color: var(--as-yellow); }
+.stageEmpty { margin: 0; color: var(--as-ink-soft); }
+.cast {
+  --portrait: 5.5rem;
+  position: relative;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--as-space-8) var(--as-space-4);
+}
+.lead { display: grid; justify-items: center; align-content: start; gap: var(--as-space-1); inline-size: 8rem; }
+/* Head construction: an offset red-pencil circle and the centre and eye lines behind the portrait. */
+.construction {
+  position: relative;
+  isolation: isolate;
+  inline-size: var(--portrait);
+  aspect-ratio: 1;
+  margin-block-end: var(--as-space-3);
+}
+.construction::before {
+  content: "";
+  position: absolute;
+  inset: -9%;
+  border: 1.5px solid var(--pencil);
+  border-radius: 50%;
+  transform: translate(5%, -4%) rotate(-8deg) scale(1, 0.94);
+}
+.construction::after {
+  content: "";
+  position: absolute;
+  inset: -22%;
+  z-index: -1;
+  background:
+    linear-gradient(var(--pencil-soft), var(--pencil-soft)) 50% 0 / 1.5px 100% no-repeat,
+    linear-gradient(var(--pencil-soft), var(--pencil-soft)) 0 46% / 100% 1.5px no-repeat;
+}
+.leadImg { display: block; inline-size: 100%; block-size: 100%; border-radius: 50%; object-fit: cover; }
+.leadInitial { border-radius: 50%; background: var(--as-gradient-ball); font-size: var(--as-text-h3); }
+.leadName { font-size: var(--as-text-secondary); font-weight: var(--as-w-subtitle); line-height: 1.35; }
+.leadRole { font-size: var(--as-text-meta); color: var(--as-ink-soft); line-height: 1.35; }
+
+/* Desktop (64rem+): the hemicycle. Seats fill as you scroll, faces take the front row, and the Board
+   stands on the floor at the centre between two construction lines (head line and chin line). */
+@media (min-width: 64rem) {
+  .chamber {
+    /* 0 → 1 as the chamber scrolls in: the arch draws, frames fill and the ball rides along. */
+    --d: clamp(0, calc((var(--p) - 0.56) * 4.4), 1);
+    aspect-ratio: 800 / 420;
+    container-type: inline-size;
+    margin-block-end: 4cqi;
+  }
+  .arch { display: block; position: absolute; inset: 0; inline-size: 100%; block-size: 100%; overflow: visible; }
+  :global([dir="rtl"]) .arch { scale: -1 1; }
+  .guide { fill: none; stroke: var(--pencil-soft); stroke-width: 1.5; stroke-dasharray: 6 7; }
+  .floor { stroke: var(--pencil-soft); stroke-width: 1.5; }
+  .track { fill: none; stroke: var(--pencil); stroke-width: 1; stroke-dasharray: 2 9; stroke-linecap: round; }
+  .band { fill: none; stroke: url(#arch-band); filter: drop-shadow(0 10px 18px rgb(0 0 0 / 0.55)); }
+  /* Sprocket holes, cut through the band in night-studio black. */
+  .perfs { fill: none; stroke: #0d110d; stroke-width: 7; stroke-dasharray: 7 11; }
+  .drawMask { fill: none; stroke: #fff; stroke-width: 80; stroke-dasharray: 1 1; stroke-dashoffset: calc(1 - var(--d)); }
+  /* The logo's ball: from the arch's start to its end around the centre, a little ahead of the draw. */
+  .rider {
+    transform-box: view-box;
+    transform-origin: 400px 400px;
+    transform: rotate(calc((var(--d) - 1) * 180deg));
+    filter: drop-shadow(0 0 10px rgb(236 216 93 / 0.6));
+  }
+  .faces { position: absolute; inset: 0; display: block; }
+  .face {
+    position: absolute;
+    inset-block-start: var(--y);
+    left: var(--x);
+    inline-size: 6.4cqi;
+    translate: -50% -50%;
+    opacity: clamp(0, calc((var(--d) - var(--o)) * 12 + 1), 1);
+    scale: calc(0.6 + 0.4 * clamp(0, calc((var(--d) - var(--o)) * 12 + 1), 1));
+  }
+  .stage {
+    position: absolute;
+    inset-inline: 21%;
+    inset-block: 36% 0;
+    margin: 0;
+    padding-block-end: 2.5cqi; /* the Board stands just above the arch's floor line */
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+  }
+  .stageLabel { margin-block-end: 2.2cqi; }
+  .cast { --portrait: 7cqi; flex-wrap: nowrap; gap: 0.4cqi; }
+  .cast::before, .cast::after {
+    content: "";
+    position: absolute;
+    inset-inline: -3cqi;
+    block-size: 0;
+    border-block-start: 1.5px dashed var(--pencil-soft);
+  }
+  .cast::before { inset-block-start: 0; }
+  .cast::after { inset-block-start: var(--portrait); }
+  .lead { inline-size: 11cqi; }
+  .leadName { font-size: clamp(0.8rem, 1.45cqi, 0.95rem); }
+  .leadRole { font-size: clamp(0.75rem, 1.25cqi, 0.8rem); }
+}
+
+.assemblyText { max-inline-size: 46rem; margin: var(--as-space-12) auto 0; }
+.assemblyTitle { margin: 0 0 var(--as-space-4); font-size: var(--as-text-h3); }
+.count { display: block; margin-block-start: var(--as-space-1); font-size: var(--as-text-secondary); font-weight: var(--as-w-note); color: var(--as-ink-soft); }
+.body { margin: 0; color: var(--as-ink-soft); }
+.vote { margin: var(--as-space-4) 0 0; font-weight: var(--as-w-subtitle); }
+
+.actions { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: var(--as-space-4) var(--as-space-6); margin-block-start: var(--as-space-16); }

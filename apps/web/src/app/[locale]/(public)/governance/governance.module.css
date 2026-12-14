@@ -1,0 +1,78 @@
+/* Governance: a shelf of bound paper stacks, one per Society document. */
+.shelf { padding-block: var(--as-space-8) var(--as-space-24); }
+.docs {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr));
+  gap: var(--as-space-12) var(--as-space-8);
+}
+/* The bylaws lead the shelf at double width on wide screens. */
+@media (min-width: 48rem) { .doc:first-child { grid-column: span 2; } }
+
+.doc {
+  --paper: #f7f5ec;
+  --tab: var(--as-green);
+  position: relative;
+  display: grid;
+  align-content: start;
+  gap: var(--as-space-2);
+  min-block-size: 15rem;
+  padding: var(--as-space-8) var(--as-space-6) var(--as-space-6) 4rem;
+  border-radius: 4px;
+  border-block-start: 6px solid var(--tab);
+  background: var(--paper);
+  color: var(--as-black);
+  rotate: calc((var(--k) - 2) * 0.35deg);
+  /* Paper edges under the top sheet: one more for each eight pages, up to four. */
+  box-shadow: 0 30px 60px -36px rgb(0 0 0 / 0.95);
+}
+:dir(rtl) .doc { padding: var(--as-space-8) 4rem var(--as-space-6) var(--as-space-6); rotate: calc((2 - var(--k)) * 0.35deg); }
+.doc[data-edges="1"] { box-shadow: 5px 5px 0 -1px #e4e0d2, 0 30px 60px -36px rgb(0 0 0 / 0.95); }
+.doc[data-edges="2"] { box-shadow: 5px 5px 0 -1px #e4e0d2, 10px 10px 0 -2px #d2cdbd, 0 30px 60px -36px rgb(0 0 0 / 0.95); }
+.doc[data-edges="3"] { box-shadow: 5px 5px 0 -1px #e4e0d2, 10px 10px 0 -2px #d2cdbd, 15px 15px 0 -3px #bfb9a7, 0 30px 60px -36px rgb(0 0 0 / 0.95); }
+.doc[data-edges="4"] { box-shadow: 5px 5px 0 -1px #e4e0d2, 10px 10px 0 -2px #d2cdbd, 15px 15px 0 -3px #bfb9a7, 20px 20px 0 -4px #aca592, 0 30px 60px -36px rgb(0 0 0 / 0.95); }
+:dir(rtl) .doc[data-edges="1"] { box-shadow: -5px 5px 0 -1px #e4e0d2, 0 30px 60px -36px rgb(0 0 0 / 0.95); }
+:dir(rtl) .doc[data-edges="2"] { box-shadow: -5px 5px 0 -1px #e4e0d2, -10px 10px 0 -2px #d2cdbd, 0 30px 60px -36px rgb(0 0 0 / 0.95); }
+:dir(rtl) .doc[data-edges="3"] { box-shadow: -5px 5px 0 -1px #e4e0d2, -10px 10px 0 -2px #d2cdbd, -15px 15px 0 -3px #bfb9a7, 0 30px 60px -36px rgb(0 0 0 / 0.95); }
+:dir(rtl) .doc[data-edges="4"] { box-shadow: -5px 5px 0 -1px #e4e0d2, -10px 10px 0 -2px #d2cdbd, -15px 15px 0 -3px #bfb9a7, -20px 20px 0 -4px #aca592, 0 30px 60px -36px rgb(0 0 0 / 0.95); }
+.doc:nth-child(5n + 2) { --tab: var(--as-green-light); }
+.doc:nth-child(5n + 3) { --tab: var(--as-yellow); }
+.doc:nth-child(5n + 4) { --tab: var(--as-red); }
+.doc:nth-child(5n + 5) { --tab: var(--as-black); }
+
+.holes { position: absolute; inset-block: 0; inset-inline-start: 1.4rem; display: flex; flex-direction: column; justify-content: space-evenly; }
+.holes i { display: block; inline-size: 1rem; block-size: 1rem; border-radius: 50%; background: var(--as-canvas, #000); box-shadow: inset 0 2px 3px rgb(0 0 0 / 0.6); }
+
+.title { margin: 0; font-size: var(--as-text-h3); line-height: var(--as-leading-tight); color: var(--as-black); }
+.translation { margin: 0; font-weight: var(--as-w-subtitle); color: #3d3d3d; }
+.meta { margin: 0; font-size: var(--as-text-meta); color: #3d3d3d; }
+.open {
+  justify-self: start;
+  align-self: end;
+  margin-block-start: var(--as-space-4);
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 2.75rem;
+  padding-inline: var(--as-space-4);
+  border: 2px solid var(--as-black);
+  border-radius: 999px;
+  color: var(--as-black);
+  font-weight: var(--as-w-subtitle);
+  text-decoration: none;
+  transition: background-color var(--motion-200) var(--ease-out), color var(--motion-200) var(--ease-out);
+}
+.open:hover { background: var(--as-black); color: var(--paper); }
+.open:focus-visible { outline: 3px solid var(--as-green); outline-offset: 3px; }
+/* The whole sheet is clickable through the button's stretched hit area. */
+.open::after { content: ""; position: absolute; inset: 0; }
+.doc { grid-template-rows: auto auto auto 1fr; }
+
+.note { margin-block-start: var(--as-space-16); max-inline-size: 60ch; color: var(--as-ink-soft); }
+
+@media (max-width: 47.99rem) {
+  .doc { padding: var(--as-space-6) var(--as-space-4) var(--as-space-6) 3.25rem; }
+  :dir(rtl) .doc { padding: var(--as-space-6) 3.25rem var(--as-space-6) var(--as-space-4); }
+  .holes { inset-inline-start: 1rem; }
+}

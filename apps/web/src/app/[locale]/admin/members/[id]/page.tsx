@@ -1,4 +1,4 @@
-import { adminMemberSchema } from "@as/contracts";
+import { API_BASE_PATH, adminMemberSchema } from "@as/contracts";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -56,6 +56,17 @@ export default async function MemberDetail({ params }: { params: Params }) {
             <dl className={styles.answers}>
               <div><dt>{dict.members.portal.nameAr}</dt><dd><bdi>{m.name.ar}</bdi></dd></div>
               <div><dt>{dict.members.portal.nameEn}</dt><dd><bdi>{m.name.en}</bdi></dd></div>
+              <div>
+                <dt>{a.photo}</dt>
+                <dd>
+                  {m.photo ? (
+                    <span className={styles.photoFrame}>
+                      {/* eslint-disable-next-line @next/next/no-img-element -- private, authorised image served by the API. */}
+                      <img src={`${API_BASE_PATH}/media/${m.photo.id}`} alt={`${a.photo}: ${m.name[locale]}`} />
+                    </span>
+                  ) : a.noPhoto}
+                </dd>
+              </div>
               <div><dt>{a.email}</dt><dd><bdi dir="ltr">{m.email}</bdi></dd></div>
               <div><dt>{a.plan}</dt><dd>{m.plan[locale]}</dd></div>
               <div><dt>{a.from}</dt><dd>{day(m.startsOn)}</dd></div>
@@ -96,7 +107,7 @@ export default async function MemberDetail({ params }: { params: Params }) {
             )}
           </section>
         </div>
-        <MemberActions member={m} dict={dict.members} />
+        <MemberActions member={m} dict={dict.members} reauth={dict.admin.reauth} />
       </div>
     </>
   );

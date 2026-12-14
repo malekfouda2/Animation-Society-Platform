@@ -2,6 +2,20 @@
 
 Status as of 2 November 2026: no signed contract, settled amendments or provider selection has been supplied. Malek reports a Society Drive folder containing brand/card assets, but its URL and contents have not yet been supplied or inspected. Local engineering can begin with mocks/synthetic data. This does not confirm signature, payment receipt or commercial kickoff.
 
+## Society answers (Malek, 24 November 2026)
+
+- Tap: the Society opens the merchant account and supplies everything needed. Saved-card renewals: yes.
+- Supporting donation: bank transfer, recorded by an administrator before approval (built), at least SAR 100,000 ("not less than", Article 10).
+- Year-end: the membership counts from the payment date; an application paid in one year and approved in the next pays that new year's fee before the membership starts (built).
+- Renewal: admin notice 30 days before; member consent with opt-out; member warnings 14 and 3 days; 3 retries over 7 days then expired; bank reversals alert administrators. Fee change at renewal: Malek asked what it means (explained, answer pending).
+- Approved: English site content, the films (rights and captions), and keeping member photos and documents. Content entries are now marked approved.
+- Licence numbers: show all (footer now lists registration 2189, decision 74915 and licence 73739).
+- Article 8(4): membership is closed.
+- Spelling in the Society's texts: corrected.
+- Domain: https://animation.org.sa (D12).
+- Administrators: named by Malek; kept in git-ignored docs/private/, not this public repository.
+- Still flagged: NCNP form (leave for now), terms and card-use policies, the four damaged PDFs (Society informed).
+
 ## Open questions for the Society (flagged by Malek, 24 November 2026)
 
 Malek will bring the answers after meeting the Society. Suggested defaults are the developer's.
@@ -139,7 +153,7 @@ Malek supplied the bylaws (اللائحة الأساسية v.3) and the 2026 pro
 2. **Financial-year fees** (Articles 12 and 54): a membership year ends on 31 December; joining mid-year pays the yearly fee × months left (counting the joining month) ÷ 12, in Riyadh time. **Malek's decision** on how to count it (by month).
 3. **Eligibility checks** from the bylaws: participant and ordinary over 18 (date of birth); student a proof-of-study image; ordinary six months' earlier membership (Article 17). The site checks the format and the dates; staff check the documents.
 4. **Benefits:** **Malek's decision**: discounts and library access are removed from every category. The rest are shown with the profile's own note that they are proposed and take effect by board decision.
-5. **People:** **Malek's decision**: the board (5) and the General Assembly (14) are published with names and portraits as in the profile. Two Assembly members have no photo in the profile and show an initial.
+5. **People:** **Malek's decision**: the board (5) and the General Assembly are published with names and portraits as in the profile. The profile lists 14 Assembly members; Dr. Hamad Al-Dawsari was removed on 8 December 2026 at Malek's instruction (no longer a member), leaving 13. Two Assembly members have no photo in the profile and show an initial.
 6. **Refunds:** none (Article 14(3)), quoted in the payment and refund policy.
 7. **Policies:** membership (Articles 13–14), payment and refund (Articles 12 and 14(3)) and the website privacy policy (the Society's data privacy policy, Article 5) are quoted as written. Terms of use and card use stay pending: no source exists. The bylaws and readable policies are downloadable as the Society's PDFs.
 8. **English** is a developer translation of all of this, awaiting the Society's approval (D08).

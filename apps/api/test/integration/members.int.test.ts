@@ -1,11 +1,12 @@
-/* eslint-disable @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-argument -- supertest bodies are untyped; each value is asserted. */
+/* eslint-disable @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-argument -- supertest bodies are untyped; each value is asserted. */
 import mongoose from "mongoose";
 import { generate } from "otplib";
 import request from "supertest";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Database } from "../../src/db/mongo.js";
 import { AuditEvent } from "../../src/features/audit/audit.model.js";
-import { User } from "../../src/features/auth/auth.models.js";
+import { Session, User } from "../../src/features/auth/auth.models.js";
+import sharp from "sharp";
 import { createSecretBox, hashPassword } from "../../src/features/auth/secrets.js";
 import { Email } from "../../src/features/email/email.model.js";
 import { createMailer, localInboxTransport } from "../../src/features/email/email.service.js";
@@ -39,6 +40,7 @@ describe.skipIf(!uri)("memberships, cards and verification (integration)", () =>
   let alice: Agent;
   let bob: Agent;
   let id = "";
+  const secrets: Record<string, string> = {};
 
   const post = (agent: Agent, path: string, body: object) => agent.post(`/api/v1${path}`).set("Origin", ORIGIN).send(body);
   const pdfText = async (agent: Agent) => {
@@ -58,6 +60,7 @@ describe.skipIf(!uri)("memberships, cards and verification (integration)", () =>
     await post(agent, "/auth/sign-in", { email, password: PASSWORD }).expect(200);
     if (role !== "member") {
       const enrol = await agent.post("/api/v1/auth/mfa/enroll").set("Origin", ORIGIN).expect(200);
+      secrets[email] = enrol.body.secret as string;
       const code = await generate({ secret: enrol.body.secret as string, epoch: Math.floor(clock.now().getTime() / 1000) });
       await post(agent, "/auth/mfa/enroll/confirm", { code }).expect(200);
     }
@@ -71,7 +74,7 @@ describe.skipIf(!uri)("memberships, cards and verification (integration)", () =>
     if (!app) throw new Error("no application");
     return mongoose.connection.transaction((session) => service.activate(session, {
       userId: String(user._id), email, applicationId: String(app._id), name: { ar: "=عضو تجريبي", en: "Synthetic Member" },
-      plan: PLAN.name, planKey: PLAN.key, photoId: null, orderId: String(new mongoose.Types.ObjectId()), simulated: true, at: clock.now(),
+      plan: PLAN.name, planKey: PLAN.key, photoId: null, orderId: String(new mongoose.Types.ObjectId()), simulated: true, startsAt: clock.now(), at: clock.now(),
     }));
   };
 
@@ -216,6 +219,57 @@ describe.skipIf(!uri)("memberships, cards and verification (integration)", () =>
     await Membership.updateOne({ _id: id }, { $set: { endsAt: new Date(clock.now().getTime() + 29 * DAY), suspendedAt: clock.now() } });
     expect((await runJobs(service)).reminders).toBe(0);
     await Membership.updateOne({ _id: id }, { $set: { suspendedAt: null } });
+  });
+
+  it("asks administrators to re-confirm before exports and changes", async () => {
+    const admin2 = await account("admin2@example.test", "admin");
+    const user = await User.findOne({ email: "admin2@example.test" }).lean();
+    if (!user) throw new Error("no admin");
+    await Session.updateMany({ userId: user._id }, { $set: { reauthAt: new Date(Date.now() - 11 * 60_000) } });
+    const refused = await admin2.get("/api/v1/admin/members/export.csv").expect(403);
+    expect(refused.body.error.fields).toEqual({ reauth: ["reauth_required"] });
+    await post(admin2, `/admin/members/${id}/reissue`, { version: await version(), reason: "x" }).expect(403);
+    await post(admin2, "/auth/reauth", { code: "000000" }).expect(400);
+    // The authenticator refuses a code twice in one step, so wait for the next one.
+    clock.advance(31_000);
+    const code = await generate({ secret: secrets["admin2@example.test"] ?? "", epoch: Math.floor(clock.now().getTime() / 1000) });
+    await post(admin2, "/auth/reauth", { code }).expect(200);
+    await admin2.get("/api/v1/admin/members/export.csv").expect(200);
+  });
+
+  it("corrects card details with a reason, reissuing the card", async () => {
+    const oldToken = tokenOf((await pdfText(alice)).text);
+    const bad = await post(admin, `/admin/members/${id}/details`, { version: await version(), name: { ar: "Latin", en: "Synthetic Member" }, photoId: "", reason: "Typo" }).expect(400);
+    expect(Object.keys(bad.body.error.fields)).toEqual(["name.ar"]);
+    await post(admin, `/admin/members/${id}/details`, { version: await version(), name: { ar: "عضو مصحح", en: "Corrected Member" }, photoId: "", reason: "" }).expect(400);
+
+    // A photo another member uploaded can't be put on this card.
+    const img = await sharp({ create: { width: 300, height: 400, channels: 3, background: { r: 20, g: 90, b: 160 } } }).jpeg().toBuffer();
+    const bobs = await bob.post("/api/v1/account/photo").set("Origin", ORIGIN).set("Content-Type", "image/jpeg").send(img).expect(201);
+    const stolen = await post(admin, `/admin/members/${id}/details`, { version: await version(), name: { ar: "عضو مصحح", en: "Corrected Member" }, photoId: bobs.body.id, reason: "Photo" }).expect(400);
+    expect(stolen.body.error.fields).toEqual({ photoId: ["photo"] });
+    await editor.post(`/api/v1/admin/members/${id}/photo`).set("Origin", ORIGIN).set("Content-Type", "image/jpeg").send(img).expect(403);
+    const fresh = await admin.post(`/api/v1/admin/members/${id}/photo`).set("Origin", ORIGIN).set("Content-Type", "image/jpeg").send(img).expect(201);
+
+    const done = await post(admin, `/admin/members/${id}/details`, { version: await version(), name: { ar: "عضو مصحح", en: "Corrected Member" }, photoId: fresh.body.id, reason: "Spelling and photo" }).expect(200);
+    expect(done.body).toMatchObject({ name: { ar: "عضو مصحح", en: "Corrected Member" }, photo: { id: fresh.body.id } });
+    expect(done.body.history[0]).toMatchObject({ action: "details_changed", reason: "Spelling and photo" });
+    await request(app).get(`/api/v1/verify/${oldToken}`).expect(404);
+    const newToken = tokenOf((await pdfText(alice)).text);
+    expect((await request(app).get(`/api/v1/verify/${newToken}`).expect(200)).body.name.en).toBe("Corrected Member");
+  });
+
+  it("shows administrators failed emails without their text, and retries them", async () => {
+    const failed = await Email.create({ to: "alice@example.test", locale: "en", template: "verify_email", subject: "Confirm", text: "secret link token=abc", mode: "mock", status: "failed", attempts: 5, lastError: "provider down" });
+    await editor.get("/api/v1/admin/emails").expect(403);
+    await alice.get("/api/v1/admin/emails").expect(403);
+    const list = await admin.get("/api/v1/admin/emails?status=failed").expect(200).expect("Cache-Control", "no-store");
+    expect(list.body.items.map((i: { id: string }) => i.id)).toContain(String(failed._id));
+    expect(JSON.stringify(list.body)).not.toContain("secret link");
+    await post(admin, `/admin/emails/${String(failed._id)}/retry`, {}).expect(200);
+    expect((await Email.findById(failed._id).lean())?.status).toBe("pending");
+    await post(admin, `/admin/emails/${String(failed._id)}/retry`, {}).expect(409);
+    expect(await AuditEvent.countDocuments({ action: "email.retried" })).toBe(1);
   });
 
   it("lets one worker run at a time and recovers an abandoned lease", async () => {

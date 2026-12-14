@@ -10,6 +10,7 @@ import { loadSession } from "./features/auth/auth.middleware.js";
 import { authRouter, type AuthRouteDeps } from "./features/auth/auth.routes.js";
 import { contactRouter, type ContactDeps } from "./features/contact/contact.routes.js";
 import { adminContentRouter, publicContentRouter, type ContentDeps } from "./features/content/content.routes.js";
+import { adminEmailRouter } from "./features/email/email.admin.js";
 import { devInboxRouter } from "./features/email/email.routes.js";
 import { adminMediaRouter, mediaRouter, type MediaDeps } from "./features/media/media.routes.js";
 import { accountApplicationRouter, adminMembershipRouter, publicMembershipRouter, type MembershipDeps } from "./features/membership/membership.routes.js";
@@ -66,6 +67,7 @@ export function createApp({ logger, databaseStatus, trustProxy = false, contact,
     app.use(API_BASE_PATH, loadSession(auth.service, auth.cookies));
     app.use(API_BASE_PATH, authRouter(auth));
     app.use(API_BASE_PATH, adminRouter());
+    app.use(API_BASE_PATH, adminEmailRouter({ publicOrigin: auth.publicOrigin }));
     if (content) app.use(API_BASE_PATH, adminContentRouter(content));
     if (media) app.use(API_BASE_PATH, adminMediaRouter(media));
     if (membership) {

@@ -50,6 +50,7 @@ export const contentAdminAr: ContentAdminDict = {
   },
   postTypes: { news: "خبر", event: "فعالية" },
   progress: { ongoing: "مستمر", upcoming: "قادم", completed: "مكتمل" },
+  origins: { saudi: "شريك سعودي", international: "شريك دولي" },
   sections: { details: "التفاصيل", text: "النص باللغتين" },
   langs: { ar: "العربية", en: "الإنجليزية" },
   fields: {
@@ -76,6 +77,8 @@ export const contentAdminAr: ContentAdminDict = {
     progress: "سير العمل",
     progressLabel: "سطر سير العمل",
     progressLabelHint: "سطر قصير يظهر على المشروع، مثل موعد انتهائه.",
+    origin: "نوع الشريك",
+    originHint: "تعرض الصفحة الرئيسية الشركاء السعوديين والدوليين في شريطين منفصلين.",
     cover: "صورة الغلاف",
     coverHint: "غلاف توضيحي من رسومات الموقع، وليس صورة من المشروع.",
   },

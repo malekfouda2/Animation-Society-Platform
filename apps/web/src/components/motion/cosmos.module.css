@@ -1,0 +1,200 @@
+/* The public sky behind every page (Cosmos.tsx). Fixed, behind content (.world isolates it), no
+   pointer events. Only transform and opacity animate. */
+.cosmos {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  contain: strict;
+  /* Deep base: not flat black, a faint green-to-plum depth like a night sky. */
+  background:
+    radial-gradient(120% 80% at 50% 120%, rgb(94 171 100 / 0.12), transparent 60%),
+    radial-gradient(90% 70% at 50% -20%, rgb(60 30 70 / 0.35), transparent 70%),
+    #050605;
+}
+
+/* Nebula: four large soft clouds on a disc larger than the screen, swung round by scroll. */
+.nebula {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-start: 50%;
+  inline-size: 170vmax;
+  block-size: 170vmax;
+  margin-block-start: -85vmax;
+  margin-inline-start: -85vmax;
+  will-change: transform;
+}
+.nebula i {
+  position: absolute;
+  inline-size: 42%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  filter: blur(40px);
+  opacity: 0.55;
+  mix-blend-mode: screen;
+}
+.nebula i[data-c="green"] { inset-block-start: 22%; inset-inline-start: 18%; background: radial-gradient(closest-side, rgb(94 171 100 / 0.5), rgb(94 171 100 / 0.12) 55%, transparent); }
+.nebula i[data-c="yellow"] { inset-block-start: 24%; inset-inline-start: 50%; inline-size: 36%; background: radial-gradient(closest-side, rgb(236 216 93 / 0.32), rgb(236 216 93 / 0.08) 55%, transparent); }
+.nebula i[data-c="red"] { inset-block-start: 46%; inset-inline-start: 46%; inline-size: 40%; background: radial-gradient(closest-side, rgb(228 67 69 / 0.38), rgb(228 67 69 / 0.1) 55%, transparent); }
+.nebula i[data-c="lime"] { inset-block-start: 46%; inset-inline-start: 14%; inline-size: 40%; background: radial-gradient(closest-side, rgb(137 193 109 / 0.36), rgb(137 193 109 / 0.08) 55%, transparent); }
+
+/* Star fields: tiled dots, one tile taller than the screen so the wrap is never seen. */
+.stars { position: absolute; inset-inline: 0; inset-block-start: 0; will-change: transform; }
+.stars[data-stars="far"] {
+  block-size: calc(100% + 320px);
+  opacity: 0.55;
+  background-size: 320px 320px;
+  background-image:
+    radial-gradient(1px 1px at 22px 38px, #fff 50%, transparent),
+    radial-gradient(1px 1px at 140px 12px, #fff 50%, transparent),
+    radial-gradient(1px 1px at 260px 96px, #ecd85d 50%, transparent),
+    radial-gradient(1px 1px at 72px 170px, #fff 50%, transparent),
+    radial-gradient(1px 1px at 198px 214px, #89c16d 50%, transparent),
+    radial-gradient(1px 1px at 300px 268px, #fff 50%, transparent),
+    radial-gradient(1px 1px at 112px 290px, #fff 50%, transparent),
+    radial-gradient(1px 1px at 236px 150px, #fff 50%, transparent);
+}
+.stars[data-stars="near"] {
+  block-size: calc(100% + 460px);
+  background-size: 460px 460px;
+  background-image:
+    radial-gradient(1.5px 1.5px at 60px 80px, #fff 50%, transparent),
+    radial-gradient(2px 2px at 330px 40px, #ecd85d 50%, transparent),
+    radial-gradient(1.5px 1.5px at 210px 230px, #fff 50%, transparent),
+    radial-gradient(2px 2px at 420px 330px, #89c16d 50%, transparent),
+    radial-gradient(1.5px 1.5px at 120px 400px, #fff 50%, transparent),
+    radial-gradient(2px 2px at 380px 190px, #e44345 50%, transparent);
+  opacity: 0.8;
+}
+
+/* Planets */
+.body { position: absolute; will-change: transform; }
+.planet {
+  display: block;
+  inline-size: var(--size);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  position: relative;
+  /* Lit from the upper left, like the logo ball. */
+  background: radial-gradient(circle at 32% 28%, var(--hi) 0 6%, var(--a) 30%, var(--b) 78%, var(--shade) 100%);
+  box-shadow: 0 0 calc(var(--size) * 0.5) calc(var(--size) * -0.12) var(--glow);
+  translate: -50% 0;
+}
+:dir(rtl) .planet { translate: 50% 0; }
+.planet[data-tone="ball"] { --hi: #fff6c4; --a: #ecd85d; --b: #e44345; --shade: #6e1416; --glow: rgb(236 150 80 / 0.45); }
+.planet[data-tone="green"] { --hi: #d9f5c4; --a: #89c16d; --b: #3f8a4a; --shade: #12301a; --glow: rgb(94 171 100 / 0.4); }
+.planet[data-tone="lime"] { --hi: #fffbe0; --a: #ecd85d; --b: #89c16d; --shade: #2c4a20; --glow: rgb(200 210 100 / 0.4); }
+.planet[data-tone="dusk"] { --hi: #ffd9c9; --a: #e44345; --b: #7a2a5a; --shade: #1e0b1a; --glow: rgb(228 67 69 / 0.35); }
+.planet[data-far] { filter: blur(1.5px); opacity: 0.7; }
+/* Ring: a tilted ellipse; its back half sits behind the planet, its front half in front. */
+.planet[data-ring]::before,
+.planet[data-ring]::after {
+  content: "";
+  position: absolute;
+  inset: 32% -38%;
+  border-radius: 50%;
+  border: max(2px, calc(var(--size) * 0.035)) solid rgb(236 216 93 / 0.55);
+  rotate: -18deg;
+}
+.planet[data-ring]::before { z-index: -1; }
+.planet[data-ring]::after { clip-path: inset(50% 0 0 0); border-color: rgb(255 240 170 / 0.75); }
+
+/* Edge bouncers: three decaying bounces with squash and stretch, then a rest. */
+.bouncer { position: absolute; inset-block-end: 9vh; display: block; inline-size: 1.4rem; block-size: 5rem; }
+.bouncer[data-side="start"] { inset-inline-start: 2.2vw; }
+.bouncer[data-side="end"] { inset-inline-end: 3vw; inline-size: 1rem; block-size: 3.5rem; }
+.bouncer i {
+  position: absolute;
+  inset-block-end: 0;
+  inset-inline-start: 0;
+  inline-size: 100%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle at 32% 28%, #fff6c4 0 8%, #ecd85d 32%, #e44345 85%);
+  box-shadow: 0 0 18px rgb(236 150 80 / 0.5);
+  transform-origin: 50% 100%;
+}
+.bouncer[data-side="end"] i { background: radial-gradient(circle at 32% 28%, #e9ffd9 0 8%, #89c16d 35%, #3f8a4a 90%); box-shadow: 0 0 14px rgb(94 171 100 / 0.5); }
+/* Contact shadow on the invisible floor. */
+.bouncer::after {
+  content: "";
+  position: absolute;
+  inset-block-end: -0.35rem;
+  inset-inline: -20%;
+  block-size: 0.3rem;
+  border-radius: 50%;
+  background: rgb(0 0 0 / 0.6);
+  filter: blur(2px);
+}
+
+/* Shooting star: a brand-coloured streak crossing the upper sky now and then. */
+.comet {
+  position: absolute;
+  inset-block-start: 14vh;
+  inset-inline-start: -20vw;
+  inline-size: 16vw;
+  block-size: 2px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, transparent, rgb(137 193 109 / 0.6), #ecd85d);
+  opacity: 0;
+  rotate: 14deg;
+}
+:dir(rtl) .comet { inset-inline-start: auto; inset-inline-end: -20vw; scale: -1 1; rotate: -14deg; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .nebula i { animation: drift 70s ease-in-out infinite alternate; }
+  .nebula i:nth-child(2) { animation-duration: 90s; animation-delay: -30s; }
+  .nebula i:nth-child(3) { animation-duration: 80s; animation-delay: -55s; }
+  .nebula i:nth-child(4) { animation-duration: 100s; animation-delay: -12s; }
+  .stars[data-stars="near"] { animation: twinkle 5s ease-in-out infinite alternate; }
+  .planet { animation: float var(--loop) ease-in-out var(--delay) infinite; }
+  .planet[data-ring]::before, .planet[data-ring]::after { animation: wobble calc(var(--loop) * 1.3) ease-in-out var(--delay) infinite alternate; }
+  .bouncer i { animation: bounce 7s linear infinite; }
+  .bouncer[data-side="end"] i { animation-duration: 9s; animation-delay: -3.5s; }
+  .comet { animation: comet 16s ease-in 4s infinite; }
+}
+@keyframes drift {
+  from { transform: translate(0, 0) scale(1); }
+  to { transform: translate(6%, -5%) scale(1.15); }
+}
+@keyframes twinkle { from { opacity: 0.45; } to { opacity: 0.9; } }
+@keyframes float {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  50% { transform: translateY(-1.4rem) rotate(6deg); }
+}
+@keyframes wobble { from { rotate: -22deg; } to { rotate: -12deg; } }
+/* Three bounces, each lower and quicker: slow at the top, fast at the floor, squash on contact.
+   Heights are fractions of the bouncer's box (translate in %, of the ball's own size). */
+@keyframes bounce {
+  0% { transform: translateY(-260%) scale(0.95, 1.05); animation-timing-function: cubic-bezier(0.55, 0, 0.9, 0.45); }
+  9% { transform: translateY(0) scale(1.3, 0.7); animation-timing-function: cubic-bezier(0.1, 0.55, 0.45, 1); }
+  18% { transform: translateY(-150%) scale(0.95, 1.05); animation-timing-function: cubic-bezier(0.55, 0, 0.9, 0.45); }
+  25% { transform: translateY(0) scale(1.2, 0.8); animation-timing-function: cubic-bezier(0.1, 0.55, 0.45, 1); }
+  31% { transform: translateY(-60%) scale(1, 1); animation-timing-function: cubic-bezier(0.55, 0, 0.9, 0.45); }
+  36% { transform: translateY(0) scale(1.1, 0.9); }
+  40%, 82% { transform: translateY(0) scale(1, 1); animation-timing-function: cubic-bezier(0.1, 0.55, 0.45, 1); }
+  /* Rest, then a slow anticipation squash and the launch back to the top. */
+  88% { transform: translateY(0) scale(1.25, 0.75); animation-timing-function: cubic-bezier(0.2, 0.7, 0.4, 1); }
+  100% { transform: translateY(-260%) scale(0.95, 1.05); }
+}
+@keyframes comet {
+  0% { opacity: 0; transform: translateX(0); }
+  2% { opacity: 1; }
+  9% { opacity: 0; transform: translateX(150vw); }
+  100% { opacity: 0; transform: translateX(150vw); }
+}
+:dir(rtl) .comet { animation-name: comet-rtl; }
+@keyframes comet-rtl {
+  0% { opacity: 0; transform: translateX(0); }
+  2% { opacity: 1; }
+  9% { opacity: 0; transform: translateX(-150vw); }
+  100% { opacity: 0; transform: translateX(-150vw); }
+}
+
+/* Narrow screens: fewer, smaller bodies; bouncers would sit on top of text. */
+@media (max-width: 47.99rem) {
+  .body[data-wide] { display: none; }
+  .bouncer { display: none; }
+  .nebula i { filter: blur(28px); }
+}

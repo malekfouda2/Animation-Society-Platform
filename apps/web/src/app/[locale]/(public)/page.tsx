@@ -1,9 +1,10 @@
 import Image from "next/image";
 import Link from "next/link";
-import { Arc, Balls, Blob, Contours, Planet } from "@/components/art/Shapes";
+import { Balls, SaudiPlanet, Contours, Cube, MotionArc, Planet, SquashStretch } from "@/components/art/Shapes";
 import { IntroFilm } from "@/components/media/IntroFilm";
 import { Journey } from "@/components/sections/Journey";
-import { BoardList } from "@/components/sections/BoardList";
+import { AboutSheet } from "@/components/sections/AboutSheet";
+import { PartnerReel } from "@/components/sections/PartnerReel";
 import { MembershipDeck } from "@/components/sections/MembershipDeck";
 import { Art } from "@/components/ui/Art";
 import { BrandIcon } from "@/components/ui/BrandIcon";
@@ -25,19 +26,6 @@ import styles from "./home.module.css";
  * scroll through --p (data-progress). Without JS or under reduced motion every layer is static and
  * every scrubbed section shows its finished state.
  */
-/* General Assembly chamber: four rows of seats on a half circle (decorative, carries no data). */
-const SEATS = [
-  { row: 0, r: 236, count: 13 },
-  { row: 1, r: 284, count: 16 },
-  { row: 2, r: 332, count: 19 },
-  { row: 3, r: 380, count: 22 },
-].flatMap(({ row, r, count }) =>
-  Array.from({ length: count }, (_, n) => {
-    const a = Math.PI - (n / (count - 1)) * Math.PI; // left to right
-    return { row, n, x: +(400 + r * Math.cos(a)).toFixed(1), y: +(400 - r * Math.sin(a)).toFixed(1), order: +(n / (count - 1)).toFixed(3) };
-  }),
-);
-
 export default async function HomePage({ params }: { params: Promise<{ locale: string }> }) {
   const locale = await resolveLocale(params);
   const dict = getDictionary(locale);
@@ -54,31 +42,29 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
   const posts = postList.ok ? postList.items.slice(0, 3) : [];
   const dateFmt = new Intl.DateTimeFormat(locale === "ar" ? "ar-SA-u-ca-gregory-nu-latn" : "en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
   const fieldName = (slug: string) => FIELDS.find((f) => f.slug === slug)?.name[locale] ?? slug;
-  const introWords = ABOUT.intro[locale].split(" ");
   const digits = new Intl.NumberFormat(locale === "ar" ? "ar-SA" : "en");
   const countdown = [3, 2, 1].map((n) => digits.format(n));
   const film = VIDEOS.intro[locale];
 
   return (
     <>
-      {/* 1. Hero: the logo's ball as a planet inside the brand's contour rings */}
+      {/* 1. Hero: the logo's ball as a planet inside the brand's contour rings (restored 14 Dec 2026) */}
       <section className={styles.hero} aria-labelledby="home-title">
         <div className={styles.heroArt} aria-hidden="true">
           <div className={styles.heroGlow} />
           <Contours className={styles.heroRings} rings={11} speed={0.12} depth={14} />
-          <Planet className={styles.heroPlanet} speed={0.28} depth={26} />
+          <SaudiPlanet className={styles.heroPlanet} speed={0.28} depth={26} />
           <span className={styles.orbit}>
             <span className={styles.orbitBall} />
           </span>
           <span className={`${styles.orbit} ${styles.orbitWide}`}>
             <span className={`${styles.orbitBall} ${styles.orbitBallGreen}`} />
           </span>
-          <Blob className={styles.heroBlobA} speed={-0.2} depth={-36} />
-          <Blob className={styles.heroBlobB} variant={2} speed={0.35} depth={44} />
-          <Arc className={styles.heroArc} speed={0.18} depth={-18} />
+          <SquashStretch className={styles.heroBlobA} speed={-0.2} depth={-36} />
+          <Cube className={styles.heroBlobB} speed={0.35} depth={44} />
+          <MotionArc className={styles.heroArc} speed={0.18} depth={-18} />
           <Balls className={styles.heroBallsA} speed={0.45} depth={60} />
           <Balls className={styles.heroBallsB} warm={false} speed={-0.3} depth={-50} />
-          <Art name="ribbonWarm" locale={locale} className={styles.heroRibbon} sizes="40vw" priority speed={0.2} />
         </div>
         <div className={`container ${styles.heroCopy}`}>
           <h1 id="home-title" className={styles.heroTitle}>{HERO.title[locale]}</h1>
@@ -130,38 +116,18 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
         </div>
       </section>
 
-      {/* 3. About: a sheet of animation paper on the light table. The statement is pencilled in and
-          inked as it scrolls past; the aims carry red/green onion skins that settle onto the key pose. */}
-      <section className={styles.about} aria-labelledby="about-title" data-progress="">
-        <Contours className={styles.aboutRings} rings={7} tone="warm" speed={-0.15} />
-        <div className="container">
-          <div className={styles.paper} data-enter="sheet">
-            <span className={styles.pegs} aria-hidden="true"><span /><span /><span /></span>
-            <h2 id="about-title" className={styles.paperHeading}>{h.about.heading}</h2>
-            <p className={styles.statement} style={{ ["--n" as string]: introWords.length }}>
-              {introWords.map((word, i) => (
-                // eslint-disable-next-line @eslint-react/no-array-index-key -- words repeat; position is the identity
-                <span key={`${word}-${i}`} style={{ ["--i" as string]: i }}>
-                  {word}{" "}
-                </span>
-              ))}
-            </p>
-            <ul className={styles.aims}>
-              {(VISION_MISSION.mission?.[locale] ?? []).map((aim) => (
-                <li key={aim}>
-                  <span className={styles.ghostPrev} aria-hidden="true">{aim}</span>
-                  <span className={styles.ghostNext} aria-hidden="true">{aim}</span>
-                  <span className={styles.aimKey}>{aim}</span>
-                </li>
-              ))}
-            </ul>
-            <div className={styles.rowActions}>
-              <Link href={`/${locale}/about`} className="btn btn-secondary">{dict.actions.aboutSociety}</Link>
-              <StatusNote status={ABOUT.status} dict={dict} />
-            </div>
-          </div>
-        </div>
-      </section>
+      {/* 3. About and governance as one model sheet: vision, official facts, the mission as a timing
+          chart, and the General Assembly's chamber around the Board of Directors. */}
+      <AboutSheet
+        locale={locale}
+        dict={dict}
+        intro={ABOUT.intro[locale]}
+        vision={VISION_MISSION.vision?.[locale] ?? null}
+        mission={VISION_MISSION.mission?.[locale] ?? []}
+        assembly={{ body: GENERAL_ASSEMBLY.body[locale], votingNote: GENERAL_ASSEMBLY.votingNote[locale], members: GENERAL_ASSEMBLY.members }}
+        board={BOARD.members}
+        notes={{ about: ABOUT.status, vision: VISION_MISSION.status, assembly: GENERAL_ASSEMBLY.status, board: BOARD.status }}
+      />
 
       {/* 4. Objectives: a zoetrope. On wide screens the section pins and scrolling spins the drum
           until each objective faces you; elsewhere the strip is laid out flat. */}
@@ -251,7 +217,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
           <h3 className={styles.subhead} data-enter="rise">{h.membership.journey}</h3>
           <Journey locale={locale} />
           <h3 className={styles.subhead} data-enter="rise">{h.membership.types}</h3>
-          <MembershipDeck locale={locale} grantedLabel={h.membership.granted} />
+          <MembershipDeck locale={locale} grantedLabel={h.membership.granted} labels={h.membership.flip} />
           <div className={styles.membershipFoot} data-enter="rise">
             <p>{h.membership.plansNote}</p>
             <Link href={`/${locale}/membership`} className="btn btn-primary">
@@ -300,77 +266,29 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
         </div>
       </section>
 
-      {/* 8 + 9. Governance: the General Assembly as a chamber of seats that fills as you scroll. */}
-      <section className={styles.governance} aria-labelledby="governance-title" data-progress="">
-        <div className="container">
-          <div className={styles.chamber}>
-            <svg className={styles.hemicycle} viewBox="0 0 800 420" aria-hidden="true" focusable="false">
-              {SEATS.map((s) => (
-                <circle key={`${s.row}-${s.n}`} cx={s.x} cy={s.y} r="9" className={styles.seat} data-row={s.row} style={{ ["--s" as string]: s.order }} />
-              ))}
-            </svg>
-            <h2 id="governance-title" className={styles.chamberTitle} data-enter="rise">{h.governance.heading}</h2>
-          </div>
-          <div className={styles.govGrid}>
-            <div data-enter="rise">
-              <h3 className={styles.govHead}>{h.governance.assembly}</h3>
-              <p className={styles.govBody}>{GENERAL_ASSEMBLY.body[locale]}</p>
-              {GENERAL_ASSEMBLY.votingNote[locale] ? <p className={styles.rule}>{GENERAL_ASSEMBLY.votingNote[locale]}</p> : null}
-              <div className={styles.rowActions}>
-                <Link href={`/${locale}/about#general-assembly`} className="btn btn-secondary">
-                  {h.governance.readMore}
-                </Link>
-                <StatusNote status={GENERAL_ASSEMBLY.status} dict={dict} />
-              </div>
-            </div>
-            <div className={styles.board} data-enter="rise" style={{ ["--enter-i" as string]: 1 }}>
-              <h3 className={styles.govHead}>{h.governance.board}</h3>
-              {BOARD.members.length === 0 ? (
-                <>
-                  <p className={styles.boardEmpty}>{h.governance.boardEmpty.title}</p>
-                  <p className={styles.govBody}>{h.governance.boardEmpty.body}</p>
-                  <Link href={`/${locale}/about#board`} className={styles.textLink}>{h.governance.readMore}</Link>
-                </>
-              ) : (
-                <>
-                  <BoardList members={BOARD.members} locale={locale} compact />
-                  <StatusNote status={BOARD.status} dict={dict} />
-                </>
-              )}
+      {/* 10. Partners on two strips of film crossing the frame. */}
+      {partners.length > 0 ? (
+        <PartnerReel
+          locale={locale}
+          partners={partners.map(({ slug, data }) => ({ slug, title: data.title, url: data.url, logo: data.logo, origin: data.origin }))}
+          labels={{ heading: h.partners.heading, lead: h.partners.lead, all: h.partners.all, pause: h.partners.pause, play: h.partners.play, saudi: h.partners.saudi, international: h.partners.international }}
+        />
+      ) : (
+        <section className={styles.credits} aria-labelledby="partners-empty-title">
+          <div className={`container ${styles.roll}`}>
+            <div className={styles.creditBlock} data-enter="roll">
+              <h2 id="partners-empty-title" className={styles.creditRole}>{h.partners.heading}</h2>
+              <p className={styles.creditName}>{h.partners.empty.title}</p>
+              <p className={styles.creditNote}>{h.partners.empty.body}</p>
+              <Link href={`/${locale}/contact`} className="btn btn-secondary">{dict.actions.contact}</Link>
             </div>
           </div>
-        </div>
-      </section>
+        </section>
+      )}
 
-      {/* 10 + 11. Partners and news as the film's end credits, rolling into the footer's closing line. */}
-      <section className={styles.credits} aria-label={`${h.partners.heading}, ${h.news.heading}`}>
+      {/* 11. News and events as the film's end credits, rolling into the footer's closing line. */}
+      <section className={styles.credits} aria-label={h.news.heading}>
         <div className={`container ${styles.roll}`}>
-          <div className={styles.creditBlock} data-enter="roll">
-            <h2 className={styles.creditRole}>{h.partners.heading}</h2>
-            {partners.length === 0 ? (
-              <>
-                <p className={styles.creditName}>{h.partners.empty.title}</p>
-                <p className={styles.creditNote}>{h.partners.empty.body}</p>
-                <Link href={`/${locale}/contact`} className="btn btn-secondary">{dict.actions.contact}</Link>
-              </>
-            ) : (
-              <>
-                <ul className={styles.creditList}>
-                  {partners.map(({ slug, data }) => (
-                    <li key={slug}>
-                      {data.url ? (
-                        <a href={data.url} rel="noopener noreferrer" target="_blank" className={styles.creditName}>{data.title[locale]}</a>
-                      ) : (
-                        <span className={styles.creditName}>{data.title[locale]}</span>
-                      )}
-                    </li>
-                  ))}
-                </ul>
-                <Link href={`/${locale}/partners`} className="btn btn-secondary">{h.partners.all}</Link>
-              </>
-            )}
-          </div>
-          <span className={styles.creditBall} aria-hidden="true" data-enter="pop" />
           <div className={styles.creditBlock} data-enter="roll">
             <h2 className={styles.creditRole}>{h.news.heading}</h2>
             {posts.length === 0 ? (

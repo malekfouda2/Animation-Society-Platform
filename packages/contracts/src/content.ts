@@ -24,6 +24,9 @@ export const APPROVALS = ["approved", "supplied", "draft"] as const;
 export const POST_TYPES = ["news", "event"] as const;
 export const PROJECT_FIELDS = ["2d", "3d", "stop-motion", "hybrid"] as const;
 export const PROJECT_PROGRESS = ["ongoing", "upcoming", "completed"] as const;
+/** Where a partner is based: the homepage reel runs Saudi and international partners on separate strips. */
+export const PARTNER_ORIGINS = ["saudi", "international"] as const;
+export type PartnerOrigin = (typeof PARTNER_ORIGINS)[number];
 
 export const LIMITS = { title: 160, summary: 400, body: 20_000, short: 160, url: 500 } as const;
 
@@ -122,6 +125,8 @@ export const partnerDraftSchema = z
     title: localized(LIMITS.short),
     url: optionalHttps,
     logo: mediaField,
+    /** Saudi or international; entries saved before this field existed read as Saudi. */
+    origin: z.enum(PARTNER_ORIGINS).default("saudi"),
   })
   .strict();
 
@@ -188,7 +193,7 @@ export function emptyDraft<K extends Exclude<ContentKind, "section">>(kind: K): 
   const drafts: Omit<ContentDataByKind, "section"> = {
     post: { approval: "approved", postType: "news", title: blank, summary: blank, body: blank, date: "", location: blank, registrationUrl: "", image: NO_MEDIA },
     project: { approval: "approved", title: blank, summary: blank, body: blank, field: "2d", progress: "ongoing", progressLabel: blank, cover: "coverRibbons", image: NO_MEDIA, externalUrl: "" },
-    partner: { approval: "approved", title: blank, url: "", logo: NO_MEDIA },
+    partner: { approval: "approved", title: blank, url: "", logo: NO_MEDIA, origin: "saudi" },
   };
   return drafts[kind];
 }

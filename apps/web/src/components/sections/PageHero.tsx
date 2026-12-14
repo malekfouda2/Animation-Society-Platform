@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
-import { Balls, Blob, Planet } from "@/components/art/Shapes";
+import { Balls, Cube, Planet } from "@/components/art/Shapes";
+import { HeroFilm } from "@/components/media/HeroFilm";
 import styles from "./page.module.css";
 
 interface Props {
@@ -7,6 +8,8 @@ interface Props {
   lead: string;
   /** Which brand light frames the camera field: green, yellow (mist) or warm red (cream). */
   tone?: "green" | "mist" | "cream";
+  /** A muted background film in place of the field guide (the About page uses the intro film). */
+  film?: { src: string; poster: string };
   children?: ReactNode;
 }
 
@@ -62,23 +65,29 @@ function FieldGuide() {
 }
 
 /** Inner-page opening: a big title in front of the camera field guide, with a brand subject in frame. */
-export function PageHero({ title, lead, tone = "mist", children }: Props) {
+export function PageHero({ title, lead, tone = "mist", film, children }: Props) {
   return (
-    <section className={`${styles.hero} ${styles[tone]}`} aria-labelledby="page-title" data-progress="leave">
-      <div className={styles.heroLayers} aria-hidden="true">
-        <div className={styles.truck}>
-          <FieldGuide />
-          <div className={styles.subject}>
-            {tone === "cream" ? (
-              <Planet className={styles.subjectShape} depth={18} />
-            ) : tone === "green" ? (
-              <Blob className={styles.subjectShape} variant={0} depth={18} />
-            ) : (
-              <Balls className={styles.subjectShape} depth={18} />
-            )}
+    <section className={`${styles.hero} ${styles[tone]}${film ? ` ${styles.filmHero}` : ""}`} aria-labelledby="page-title" data-progress="leave">
+      {film ? (
+        <div className={styles.heroLayers} aria-hidden="true">
+          <HeroFilm src={film.src} poster={film.poster} className={styles.film} />
+        </div>
+      ) : (
+        <div className={styles.heroLayers} aria-hidden="true">
+          <div className={styles.truck}>
+            <FieldGuide />
+            <div className={styles.subject}>
+              {tone === "cream" ? (
+                <Planet className={styles.subjectShape} depth={18} />
+              ) : tone === "green" ? (
+                <Cube className={styles.subjectShape} depth={18} />
+              ) : (
+                <Balls className={styles.subjectShape} depth={18} />
+              )}
+            </div>
           </div>
         </div>
-      </div>
+      )}
       <div className={`container ${styles.heroCopy}`}>
         <h1 id="page-title" className={styles.title}>{title}</h1>
         <p className={styles.lead}>{lead}</p>

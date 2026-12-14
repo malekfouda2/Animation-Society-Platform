@@ -8,7 +8,7 @@ import styles from "./header.module.css";
 
 /** Minimal night-studio header: logo, language, membership and a Menu that opens the side drawer. */
 export function SiteHeader({ locale, dict }: { locale: Locale; dict: Dictionary }) {
-  const items = PUBLIC_SECTIONS.filter((s) => s !== "policies").map((s) => ({
+  const items = PUBLIC_SECTIONS.filter((s) => s !== "policies" && s !== "governance").map((s) => ({
     href: `/${locale}/${s}`,
     label: dict.nav[s],
   }));
@@ -24,6 +24,7 @@ export function SiteHeader({ locale, dict }: { locale: Locale; dict: Dictionary 
           cta={{ href: `/${locale}/membership`, label: dict.actions.exploreMembership }}
           secondary={[
             { href: `/${locale}/policies`, label: dict.nav.policies },
+            { href: `/${locale}/governance`, label: dict.nav.governance },
             { href: `/${locale}/member`, label: dict.actions.signIn },
           ]}
           tagline={dict.meta.tagline}

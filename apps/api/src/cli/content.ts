@@ -31,7 +31,7 @@ const SUPPLIED_PROJECTS = [
   {
     slug: "motion-analysis-challenges",
     data: {
-      approval: "supplied",
+      approval: "approved",
       title: { ar: "مبادرة تحديات تحليل الحركة", en: "Motion Analysis Challenges" },
       summary: {
         ar: "تحديات دورية في الرسم من الحياة، مثل رسم الإيماءات والخطوط الكنتورية، تبني الأساس الذي يحتاجه كل رسّام حركة.",
@@ -66,7 +66,7 @@ const SUPPLIED_SECTIONS = [
     slug: "hero",
     data: {
       section: "hero",
-      approval: "supplied",
+      approval: "approved",
       title: { ar: "مساحة تجمع مبدعي الرسوم المتحركة", en: "A place for animation creators to connect." },
       body: {
         ar: "تعرّف على الجمعية ومجالات الرسوم المتحركة ومبادراتها، وكن جزءًا من مجتمعها الإبداعي في المملكة العربية السعودية.",
@@ -74,20 +74,20 @@ const SUPPLIED_SECTIONS = [
       },
     },
   },
-  { slug: "about", data: { section: "about", approval: "supplied", ...P.ABOUT } },
-  { slug: "vision", data: { section: "vision", approval: "supplied", ...P.VISION } },
-  { slug: "goals", data: { section: "goals", approval: "supplied", items: P.GOALS } },
-  { slug: "assembly", data: { section: "assembly", approval: "supplied", ...P.ASSEMBLY_TEXT, members: [] as unknown[] } },
-  { slug: "policy-privacy", data: { section: "policy-privacy", approval: "supplied", body: P.POLICIES.privacy } },
-  { slug: "policy-membership", data: { section: "policy-membership", approval: "supplied", body: P.POLICIES.membership } },
-  { slug: "policy-payment-refund", data: { section: "policy-payment-refund", approval: "supplied", body: P.POLICIES.paymentRefund } },
+  { slug: "about", data: { section: "about", approval: "approved", ...P.ABOUT } },
+  { slug: "vision", data: { section: "vision", approval: "approved", ...P.VISION } },
+  { slug: "goals", data: { section: "goals", approval: "approved", items: P.GOALS } },
+  { slug: "assembly", data: { section: "assembly", approval: "approved", ...P.ASSEMBLY_TEXT, members: [] as unknown[] } },
+  { slug: "policy-privacy", data: { section: "policy-privacy", approval: "approved", body: P.POLICIES.privacy } },
+  { slug: "policy-membership", data: { section: "policy-membership", approval: "approved", body: P.POLICIES.membership } },
+  { slug: "policy-payment-refund", data: { section: "policy-payment-refund", approval: "approved", body: P.POLICIES.paymentRefund } },
 ];
 
 /** Text-only entries from the profile: the initiatives (no images, illustrative covers). */
 const PROFILE_PROJECTS = P.INITIATIVES.map((x) => ({
   slug: x.slug,
   data: {
-    approval: "supplied",
+    approval: "approved",
     title: x.title,
     summary: x.summary,
     body: x.summary,
@@ -198,15 +198,15 @@ async function main() {
 
     const items: Item[] = [
       ...SUPPLIED_SECTIONS.filter((x) => x.slug !== "hero" && x.slug !== "assembly").map((x) => ({ kind: "section" as const, ...x })),
-      { kind: "section", slug: "assembly", data: { section: "assembly", approval: "supplied", ...P.ASSEMBLY_TEXT, members: await people(P.ASSEMBLY) } },
-      { kind: "section", slug: "board", data: { section: "board", approval: "supplied", members: await people(P.BOARD) } },
+      { kind: "section", slug: "assembly", data: { section: "assembly", approval: "approved", ...P.ASSEMBLY_TEXT, members: await people(P.ASSEMBLY) } },
+      { kind: "section", slug: "board", data: { section: "board", approval: "approved", members: await people(P.BOARD) } },
       ...PROFILE_PROJECTS.map((x) => ({ kind: "project" as const, ...x })),
     ];
     for (const x of P.PARTNERS) {
       items.push({
         kind: "partner",
         slug: x.slug,
-        data: { approval: "supplied", title: x.title, url: "", logo: await image(x.image, { ar: `شعار ${x.title.ar}`, en: `${x.title.en} logo` }) },
+        data: { approval: "approved", title: x.title, url: "", origin: x.origin, logo: await image(x.image, { ar: `شعار ${x.title.ar}`, en: `${x.title.en} logo` }) },
       });
     }
     for (const item of items) await publish(item, now, true);

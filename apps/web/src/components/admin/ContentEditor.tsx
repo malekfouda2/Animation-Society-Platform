@@ -4,6 +4,7 @@ import {
   CONTENT_PATHS,
   DRAFT_SCHEMAS,
   POST_TYPES,
+  PARTNER_ORIGINS,
   PROJECT_PROGRESS,
   APPROVALS,
   API_BASE_PATH,
@@ -604,6 +605,7 @@ export function ContentEditor({
         {slugField}
         {approval}
         {text({ p: "url", label: f.url, hint: f.urlHint, type: "url", dir: "ltr" })}
+        {choice({ p: "origin", label: f.origin, hint: f.originHint, options: PARTNER_ORIGINS.map((o) => ({ value: o, label: dict.origins[o] })) })}
       </div>
     );
     texts = (

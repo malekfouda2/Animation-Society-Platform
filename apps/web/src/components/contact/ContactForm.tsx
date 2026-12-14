@@ -20,6 +20,37 @@ interface Labels {
   errors: Record<Field | "failed" | "rateLimited", string>;
 }
 
+/* The bouncing-ball progress chart: five keys (start + one per field) along a ground line. */
+const START = 20;
+const STEP = 90;
+const KEY_X = [0, 1, 2, 3, 4].map((k) => START + k * STEP);
+const GROUND = 70;
+const ARC = KEY_X.slice(1).map((x) => `Q${x - STEP / 2} -12 ${x} ${GROUND}`).join(" ");
+
+function BounceChart({ done }: { done: number }) {
+  return (
+    <svg className={styles.chart} viewBox="0 0 400 100" aria-hidden="true" focusable="false">
+      <path className={styles.chartArc} d={`M${START} ${GROUND} ${ARC}`} />
+      <line className={styles.chartGround} x1="0" y1={GROUND + 10} x2="400" y2={GROUND + 10} />
+      {KEY_X.map((x, i) => (
+        <g key={x}>
+          <rect className={styles.chartKey} data-lit={i <= done ? "" : undefined} x={x - 4.5} y={GROUND + 13} width="9" height="9" transform={`rotate(45 ${x} ${GROUND + 17.5})`} />
+          {i < done ? <circle className={styles.chartGhost} cx={x} cy={GROUND} r="9" /> : null}
+        </g>
+      ))}
+      <g className={styles.chartTravel} style={{ transform: `translateX(${done * STEP}px)` }}>
+        <circle key={done} className={styles.chartBall} cx={START} cy={GROUND} r="9" />
+      </g>
+      <defs>
+        <linearGradient id="contact-ball" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#ecd85d" />
+          <stop offset="1" stopColor="#e44345" />
+        </linearGradient>
+      </defs>
+    </svg>
+  );
+}
+
 function validateField(field: Field, value: string): boolean {
   const shape = contactMessageSchema.shape[field];
   return shape.safeParse(value).success;
@@ -113,6 +144,7 @@ export function ContactForm({ locale, labels }: { locale: Locale; labels: Labels
 
   return (
     <form ref={formRef} className={styles.form} noValidate onSubmit={(e) => { void onSubmit(e); }}>
+      <BounceChart done={FIELDS.filter((f) => validateField(f, values[f])).length} />
       {field("name", <input {...common("name")} type="text" autoComplete="name" maxLength={120} />)}
       {field("email", <input {...common("email")} type="email" autoComplete="email" inputMode="email" maxLength={254} dir="ltr" />, labels.emailHint)}
       {field("subject", <input {...common("subject")} type="text" maxLength={160} />)}

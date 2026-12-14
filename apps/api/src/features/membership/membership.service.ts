@@ -2,9 +2,11 @@ import {
   APPLICATION_PAGE_SIZE,
   APPLICATION_STATES,
   EDITABLE_STATES,
+  formatPrice,
   NO_RULES,
   phoneSchema,
   proratedFee,
+  riyadhDate,
   reapplyDate,
   submitIssues,
   type PlanRules,
@@ -19,6 +21,7 @@ import {
   type MemberApplication,
   type PlanFields,
   type PlanSnapshot,
+  type RecordDonationInput,
   type PublicPlan,
   type SaveApplicationInput,
 } from "@as/contracts";
@@ -71,6 +74,8 @@ export interface MembershipActivation {
   photoId: string | null;
   orderId: string;
   simulated: boolean;
+  /** The payment date: the membership counts from the day the applicant paid (Malek, 24 Nov 2026). */
+  startsAt: Date;
   at: Date;
 }
 
@@ -91,6 +96,8 @@ interface ApplicationDoc {
   };
   payment?: PaymentInfo | null;
   paymentAttempt?: number;
+  activatedAt?: Date | null;
+  donation?: { amountMinor: number; receivedOn: string; reference: string; recordedAt: Date } | null;
   staffMessage: string | null;
   submittedAt: Date | null;
   decidedAt: Date | null;
@@ -200,6 +207,13 @@ export function createMembershipService({ mailer, publicOrigin, photos, membersh
     return { amountMinor: p.amountMinor, currency: p.currency, months: p.months, paidAt: p.paidAt.toISOString(), simulated: p.simulated };
   }
 
+  const yearOf = (d: Date) => Number(riyadhDate(d).slice(0, 4));
+  /**
+   * Paid in an earlier financial year than now (paid in December, decided in January): that fee
+   * covered a year that has ended, so the new year's fee is due before the membership starts.
+   */
+  const paidForEndedYear = (doc: Pick<ApplicationDoc, "payment">) => Boolean(doc.payment && yearOf(doc.payment.paidAt) < yearOf(now()));
+
   /** Creates the membership for an application that is both approved and paid. */
   function activate(doc: ApplicationDoc, session: ClientSession, at: Date) {
     const plan = doc.planSnapshot;
@@ -214,6 +228,7 @@ export function createMembershipService({ mailer, publicOrigin, photos, membersh
       photoId: doc.answers.photoId ? String(doc.answers.photoId) : null,
       orderId: String(doc.payment.orderId),
       simulated: doc.payment.simulated,
+      startsAt: doc.payment.paidAt,
       at,
     });
   }
@@ -259,6 +274,7 @@ export function createMembershipService({ mailer, publicOrigin, photos, membersh
     const events = await history(doc._id);
     const snapshot = doc.planSnapshot ? { ...doc.planSnapshot, rules: rulesOf(doc.planSnapshot) } : null;
     const reapplyAt = doc.status === "rejected" && doc.decidedAt ? reapplyDate(doc.decidedAt) : null;
+    const canPay = doc.status === "approved" && !doc.activatedAt && paidForEndedYear(doc);
     return {
       id: String(doc._id),
       status: doc.status,
@@ -273,6 +289,8 @@ export function createMembershipService({ mailer, publicOrigin, photos, membersh
       decidedAt: doc.decidedAt?.toISOString() ?? null,
       history: events.map((e) => ({ at: e.at.toISOString(), action: e.action, from: e.from, to: e.to, message: e.message })),
       payment: paymentOf(doc),
+      canPay,
+      due: canPay && snapshot ? { ...proratedFee(snapshot.priceMinor, now()), currency: snapshot.currency } : null,
       reapplyAt: reapplyAt?.toISOString() ?? null,
       canReapply: reapplyAt !== null && now() >= reapplyAt,
     };
@@ -500,6 +518,20 @@ export function createMembershipService({ mailer, publicOrigin, photos, membersh
       if (!simulatedPayments) throw new HttpError("not_found", "Resource not found");
       const current = await Application.findOne({ userId: auth.userId }).lean<ApplicationDoc>();
       if (!current) throw new HttpError("not_found", "Application not found");
+
+      // Approved in a later year than it was paid: this payment covers the new year and activates.
+      if (current.status === "approved" && !current.activatedAt && paidForEndedYear(current) && current.planSnapshot) {
+        const next = { ...current, paymentAttempt: (current.paymentAttempt ?? 0) + 1 };
+        const { payment, record } = newPayment(next, current.planSnapshot);
+        const updated = await transition({
+          id: String(current._id), owner: auth.userId, version, from: ["approved"], to: "approved", action: "paid",
+          actor: { id: auth.userId, kind: "member" },
+          set: { payment, paymentAttempt: next.paymentAttempt, activatedAt: now() },
+          during: async (doc, session, at) => { await record(session); await activate(doc, session, at); },
+          email: (u) => ({ template: "membership_active", vars: { name: u.name, link: `${publicOrigin}/${u.locale}/member/membership` } }),
+        });
+        return toMember(updated);
+      }
       if (current.payment) throw new HttpError("conflict", "This application is already paid");
 
       const { doc, answers, snapshot } = await prepare(auth.userId);
@@ -514,7 +546,7 @@ export function createMembershipService({ mailer, publicOrigin, photos, membersh
           await record(session);
           await ApplicationEvent.create([{ applicationId: saved._id, action: "paid", from: "draft", to: "draft", actorId: auth.userId, actorKind: "member", message: null, at }], { session });
         },
-        email: (u) => ({ template: "application_received", vars: { name: u.name, link: memberLink(u.locale), resubmitted: false } }),
+        email: (u) => ({ template: "application_received", vars: { name: u.name, link: memberLink(u.locale), resubmitted: false, amount: formatPrice(payment.amountMinor, payment.currency, u.locale) } }),
       });
       return toMember(updated);
     },
@@ -608,6 +640,8 @@ export function createMembershipService({ mailer, publicOrigin, photos, membersh
         currentPlan: current ? toPublicPlan(current) : null,
         answers: answersOf(doc),
         payment: paymentOf(doc),
+        canPay: doc.status === "approved" && !doc.activatedAt && paidForEndedYear(doc),
+        donation: doc.donation ? { amountMinor: doc.donation.amountMinor, receivedOn: doc.donation.receivedOn, reference: doc.donation.reference, recordedAt: doc.donation.recordedAt.toISOString() } : null,
         photo: await photoOf(doc),
         studentProof: await proofOf(doc),
         staffMessage: doc.staffMessage,
@@ -644,17 +678,43 @@ export function createMembershipService({ mailer, publicOrigin, photos, membersh
      */
     async approve(auth: AuthenticatedSession, id: string, version: number, meetingConfirmed = false): Promise<AdminApplication> {
       if (!mongoose.isValidObjectId(id)) throw new HttpError("not_found", "Application not found");
-      const pending = await Application.findById(id, { version: 1, planSnapshot: 1, payment: 1 }).lean<Pick<ApplicationDoc, "version" | "planSnapshot" | "payment">>();
+      const pending = await Application.findById(id, { version: 1, planSnapshot: 1, payment: 1, donation: 1 }).lean<Pick<ApplicationDoc, "version" | "planSnapshot" | "payment" | "donation">>();
       // A stale version falls through to the transition's conflict, so this reads the snapshot the admin saw.
       const byRequest = pending?.version === version && pending.planSnapshot ? rulesOf(pending.planSnapshot).byRequest : false;
+      if (byRequest && !pending?.donation) throw new HttpError("validation_failed", "Record the donation first", { donation: ["donation_required"] });
       if (byRequest && !meetingConfirmed) throw new HttpError("validation_failed", "Confirm the meeting took place", { meetingConfirmed: ["meeting"] });
       if (pending?.version === version && !pending.payment) throw new HttpError("conflict", "This application hasn't been paid");
+      // Paid in an earlier year: approve now, and the member pays the new year's fee to start.
+      const newYear = pending ? paidForEndedYear(pending) : false;
       await transition({
         id, version, from: FROM.review, to: "approved", action: "approved", actor: staffOnly(auth),
         ...(byRequest ? { auditMeta: { meetingConfirmed: true } } : {}),
-        during: (doc, session, at) => activate(doc, session, at),
-        set: { decidedAt: now(), decidedBy: auth.userId, staffMessage: null },
-        email: (u) => ({ template: "application_approved", vars: { name: u.name, link: `${publicOrigin}/${u.locale}/member/membership` } }),
+        during: async (doc, session, at) => { if (!newYear) await activate(doc, session, at); },
+        set: { decidedAt: now(), decidedBy: auth.userId, staffMessage: null, ...(newYear ? {} : { activatedAt: now() }) },
+        email: (u) => ({ template: "application_approved", vars: { name: u.name, link: newYear ? memberLink(u.locale) : `${publicOrigin}/${u.locale}/member/membership`, payNewYear: newYear } }),
+      });
+      return this.adminGet(id);
+    },
+
+    /**
+     * Supporting membership: records the donation the Society received by bank transfer (Article 10:
+     * unrestricted, at least SAR 100,000, from the member's own account). Required before approval.
+     */
+    async recordDonation(auth: AuthenticatedSession, id: string, input: RecordDonationInput): Promise<AdminApplication> {
+      if (!mongoose.isValidObjectId(id)) throw new HttpError("not_found", "Application not found");
+      const at = now();
+      await transaction(async (session) => {
+        const doc = await Application.findById(id, null, { session }).lean<ApplicationDoc>();
+        if (!doc) throw new HttpError("not_found", "Application not found");
+        if (doc.version !== input.version) throw new HttpError("conflict", STALE);
+        if (doc.status !== "submitted" || !doc.planSnapshot || !rulesOf(doc.planSnapshot).byRequest) throw new HttpError("conflict", "A donation is recorded only for a supporting application under review");
+        const updated = await Application.findOneAndUpdate(
+          { _id: id, version: input.version, status: "submitted" },
+          { $set: { donation: { amountMinor: input.amountMinor, receivedOn: input.receivedOn, reference: input.reference, recordedBy: auth.userId, recordedAt: at }, updatedAt: at }, $inc: { version: 1 } },
+          { session },
+        );
+        if (!updated) throw new HttpError("conflict", STALE);
+        await audit({ actorId: auth.userId, actorKind: "user", action: "application.donation_recorded", targetType: "application", targetId: id, meta: { amountMinor: input.amountMinor, receivedOn: input.receivedOn } }, at, session);
       });
       return this.adminGet(id);
     },
@@ -675,6 +735,7 @@ export function createMembershipService({ mailer, publicOrigin, photos, membersh
     async checkoutEligibility(userId: string): Promise<{ applicationId: string; plan: PlanSnapshot }> {
       const doc = await Application.findOne({ userId }).lean<ApplicationDoc>();
       const refused = new HttpError("forbidden", "This application can't be paid now");
+      if (doc?.status === "approved" && !doc.activatedAt && paidForEndedYear(doc) && doc.planSnapshot) return { applicationId: String(doc._id), plan: doc.planSnapshot };
       if (doc?.status !== "draft" || doc.payment) throw refused;
       const { snapshot } = await prepare(userId);
       return { applicationId: String(doc._id), plan: snapshot };

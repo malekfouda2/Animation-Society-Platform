@@ -164,3 +164,8 @@ textarea.body { min-block-size: 14rem; }
 .mediaPreview { display: grid; place-items: center; inline-size: 160px; block-size: 120px; overflow: hidden; border: 1px solid var(--as-line); border-radius: var(--as-radius-sm); background: var(--as-mist); }
 .mediaPreview > img, .mediaPreview > svg { max-inline-size: 100%; max-block-size: 120px; inline-size: auto; block-size: auto; object-fit: contain; }
 .cropState { margin-inline-start: var(--as-space-2); color: var(--as-ink-soft); font-size: var(--as-text-meta); font-weight: var(--as-w-note, 400); }
+
+/* Re-confirmation prompt (native modal dialog). */
+.dialog { inline-size: min(100% - 2rem, 26rem); padding: var(--as-space-6); border: 1px solid var(--as-line-strong); background: var(--as-white); color: var(--as-black); }
+.dialog::backdrop { background: rgb(0 0 0 / 0.45); }
+.dialog h2 { margin: 0; font-size: 1.25rem; }

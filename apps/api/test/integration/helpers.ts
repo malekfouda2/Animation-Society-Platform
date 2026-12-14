@@ -63,7 +63,7 @@ export function buildApp(clock: { now: () => Date }) {
     content: { service: createContentService({ now: clock.now, media }), publicOrigin: ORIGIN },
     media: { service: media, publicOrigin: ORIGIN },
     membership: { service: createMembershipService({ mailer, publicOrigin: ORIGIN, photos: media, memberships: members, simulatedPayments: true, now: clock.now }), media, publicOrigin: ORIGIN },
-    members: { service: members, publicOrigin: ORIGIN, verifyLimit: 1000 },
+    members: { service: members, media, publicOrigin: ORIGIN, verifyLimit: 1000 },
     contact: {
       store: mongoContactStore(ContactMessage),
       mailer: outboxContactMailer(mailer, SOCIETY_INBOX, () => undefined),

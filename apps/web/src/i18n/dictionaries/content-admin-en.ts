@@ -49,6 +49,7 @@ export const contentAdminEn: ContentAdminDict = {
   },
   postTypes: { news: "News", event: "Event" },
   progress: { ongoing: "Ongoing", upcoming: "Upcoming", completed: "Completed" },
+  origins: { saudi: "Saudi partner", international: "International partner" },
   sections: { details: "Details", text: "Text in both languages" },
   langs: { ar: "Arabic", en: "English" },
   fields: {
@@ -75,6 +76,8 @@ export const contentAdminEn: ContentAdminDict = {
     progress: "Progress",
     progressLabel: "Progress line",
     progressLabelHint: "A short line shown on the project, for example when it runs until.",
+    origin: "Partner type",
+    originHint: "The homepage shows Saudi and international partners on separate strips.",
     cover: "Cover artwork",
     coverHint: "An illustrative cover from the site's artwork, not a photo of the project.",
   },

@@ -68,6 +68,7 @@ async function main(): Promise<void> {
     },
     members: {
       service: members,
+      media,
       publicOrigin: env.PUBLIC_ORIGIN,
     },
     // The local inbox exposes sign-in links: mock email only (enforced above), never in production.

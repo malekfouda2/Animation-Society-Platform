@@ -18,6 +18,34 @@ Signed contract: not supplied.
 - Stage 3 with demo plans: plans, applications, review workflow (15 November).
 - Site revisited against the Society's bylaws and 2026 profile: content, people, initiatives, partners, membership rules and policies (19 November).
 
+## Society answers applied, 24 November 2026
+
+Built (not committed, branch `stage-5-portal-cards` on top of `c954fe5`):
+- **Year-end rule:** the membership counts from the payment date. An application paid in one year and approved in the next is approved without a membership; the member pays the new year's fee (shown with the amount due, and "Payment" as the current step) and that payment activates it.
+- **Supporting donation:** administrators record the bank transfer (amount of at least SAR 100,000, date received, reference) before approving; re-confirmation required; logged.
+- **Content:** 16 spelling corrections in the Society's texts (source and dev database), all 28 entries marked approved, and the footer lists registration 2189, decision 74915 and licence 73739.
+- Answers recorded in DECISIONS "Society answers"; administrator names in git-ignored `docs/private/ADMINS.md`.
+
+Verification: `npm run check` exit 0; `npm run test:integration` 55/55 (new: year-end payment, donation rules). Browser (Chrome, dev, synthetic accounts removed): 12 checks across the donation form, supporting approval, the new-year payment and the footer, Arabic at 390 px without sideways scroll. Fixed during the check: the donation success message didn't show and an old error stayed visible.
+
+## Requirement gaps closed, 24 November 2026
+
+Asked for: after rereading every requirement document, build gaps 1 to 5 and 9. Not committed (branch `stage-5-portal-cards`, on top of `c954fe5`).
+
+Built:
+1. **Re-confirmation for sensitive actions** (ARCHITECTURE): member CSV export, suspend, reinstate, extend, reissue, card corrections, and plan create or edit need an authenticator code from the last 10 minutes. The web shows a code prompt when needed, then retries the action.
+2. **Card detail corrections** (SCOPE, admin manages cards): administrators fix the Arabic or English name and can upload a new photo, with a reason. Saving reissues the card, so earlier copies stop verifying.
+3. **Email delivery page** (`/admin/emails`, ARCHITECTURE "expose failed work"): failed and waiting emails with recipient, subject, attempts and last error, never the text. Failed emails can be retried; retries are logged.
+4. **Payment email** now states the fee paid and that it isn't refunded on rejection.
+5. **API reference:** `docs/API.md`.
+9. **Sitemap:** `/sitemap.xml` lists public pages in both languages plus published news and projects; robots.txt points to it and keeps `/verify` out of search.
+
+Verification:
+- `npm run check`: exit 0 (contracts 22, API 25, web 12, build). `npm run test:integration`: 54/54 (new: re-confirmation, card corrections including a refused photo from another member, email delivery). `npm audit`: 0.
+- Browser (Chrome, dev, synthetic accounts removed): 14 checks covering corrections, wrong and right codes, the CSV download after re-confirming, the email page in both languages and the sitemap. One defect fixed: a hidden column label made the Arabic email page 4 px too wide at 390 px.
+
+Not built (Malek chose not to now): staff management screen, scheduled image cleanup, admin overview counts.
+
 ## Stage 5 close-out before payments, 24 November 2026
 
 - **Card design approved** by the Society (reported by Malek).
@@ -804,3 +832,97 @@ Content Malek/the Society still needs to provide:
 - approval of all draft copy (marked on-page).
 
 Next bounded task: Malek's design review of the homepage and pages. Then Stage 2 (auth, sessions, roles, admin MFA) and the CMS that replaces `src/content/`.
+
+## 8 December 2026: homepage About and governance merged
+
+Malek asked to redesign the homepage About section and merge the separate General Assembly/governance section into it, with an artistic, animator-oriented treatment.
+
+- New `apps/web/src/components/sections/AboutSheet.tsx` and `aboutSheet.module.css`: the section is a model sheet on the night-studio page. Corner field-guide marks; the vision as the headline with the intro beneath; a title block of official facts (founded 1443 AH, licence 73739, registration 2189, Riyadh, taken from the approved registration line and now kept in `SOCIETY.facts`); the mission as a timing chart (each aim a key, eased in-between ticks, keys light as the section scrolls); governance as the assembly chamber, with the General Assembly members' portraits as the front row, the seats filling on scroll, and the Board of Directors standing at the centre on red-pencil head-construction lines. Assembly text and voting note follow. Phones get a flat layout (faces wrap, board in two columns, vertical timing chart).
+- The old About (paper sheet, onion-skin aims) and Governance (chamber) sections and their styles were removed from the homepage. New dictionary keys under `home.about` (ar/en). The About page is unchanged.
+- Skills: frontend-design read and applied. The VectorLab UI/UX skills were not run for this change.
+- Checks: `npm run typecheck -w @as/web` passed; `npm run lint` clean. Screenshots reviewed in headless Chromium at 1440 (en, ar) and 390 (en, ar): no overlap in the chamber, RTL mirrored. Not run: full `npm run check`, Safari/Firefox, real devices, screen reader.
+
+## 8 December 2026: About page hero film
+
+- The About page hero now plays the Society's introduction film as its background (Arabic film on /ar, English on /en, from `VIDEOS.intro`): muted, no controls, looping, decorative (`aria-hidden`). New `components/media/HeroFilm.tsx`; `PageHero` takes an optional `film` and keeps the field-guide art for every other page.
+- Blending: `mix-blend-mode: screen` drops the film's blacks into the night canvas, a vignette mask fades its edges, and the hero's existing fades keep the title readable. Each loop fades out in the last 1.2 s and back in from the start.
+- Plays only while on screen; not under reduced motion or Save-Data, and without JavaScript, where the poster shows as a still. Uses the original 1280×720 files (about 2 Mbps, streamed with `preload="metadata"`); avconvert could not produce a smaller copy at acceptable sharpness.
+- Known conflict: the design brief asks for pause/stop control on longer automatic motion (WCAG 2.2.2), and Malek asked for no controls. Reduced motion is honoured; a pause button has not been added.
+- Checks: web typecheck passed, ESLint clean on the changed files. Verified in Google Chrome (headless) at 1440 (en, ar) and 390 (ar): the film plays and the title reads clearly.
+
+## 8 December 2026: responsive sweep
+
+- Automated sweep in headless Chromium of every public, auth, member and admin route (ar and en; admin and member signed in with synthetic accounts) at 320, 375, 414, 768, 1024, 1280 and 1440 px: page overflow, elements off-screen, text under 12px, tap targets.
+- Result: no page-level horizontal overflow on any route at any width.
+- Fixes: footer links 40 → 44px tall; admin/member breadcrumb links get a 44px tap height; homepage assembly chamber (hemicycle) now starts at 64rem, tablets use the stacked layout (faces in rows, Board in one row) because names wrapped to four lines at 768px; space reserved under the chamber for long Arabic Board names; Board name/role text floor 12px.
+- Accepted: table row links (25px, above the 24px WCAG 2.5.8 minimum), checkboxes with clickable labels, visually hidden file inputs behind buttons.
+- Checks: web typecheck passed; ESLint clean. Visual checks of the About hero film at 768 and 1024 (Chrome) and the chamber at 768/1024. Not run: real devices, Safari/iOS, Firefox.
+
+## 8 December 2026: homepage partners redesigned
+
+- The homepage Partners block listed names only, in the shared end-credits layout with News. It is now its own section (`components/sections/PartnerReel.tsx`, `partnerReel.module.css`): two strips of film cross the frame at slight angles and run in opposite directions; each frame is a lit white cell with the partner's uploaded logo, and the partner's name runs along the film edge like edge print. Partners with a website link out; frames without a logo letter the name.
+- Motion: CSS loop, held on hover and keyboard focus, with a visible Pause/Play button (WCAG 2.2.2). Short rows repeat within a pass so the film never runs out on wide screens (checked at 1440 and 2400 px). Under reduced motion the strips stand still and scroll sideways, without repeats. Repeated frames are hidden from assistive tech and the keyboard.
+- News and events keep the end-credits block. The empty state (no published partners) keeps the old invitation layout.
+- New dictionary keys `home.partners.lead`, `pause`, `play` (ar/en).
+- Checks: web typecheck passed; ESLint clean. Responsive sweep of `/` and `/partners` (ar, en; 320–1440 px): no overflow, no text under 12px, no small tap targets. Screenshots reviewed at 1440 (en, ar) and 390 (ar).
+- Local data note: a synthetic partner "Test" / "تست" (logo "لا للمخدرات", link to malekfouda.com) is published in the local database and appears in the reel; it is not one of the profile's 12 partners.
+
+## 8 December 2026: General Assembly and partner data
+
+- Dr. Hamad Al-Dawsari removed from the General Assembly (Malek: no longer a member). The published `assembly` section was edited and republished through the admin API (13 members, audited), and removed from the profile seed (`cli/society-profile-2026.ts`) so a reseed does not restore him. Recorded in DECISIONS (People).
+- The synthetic "Test" partner and its unused logo image were unpublished and deleted through the admin API (local data only).
+
+## 8 December 2026: contact form redesigned
+
+- The contact form sat on a white paper sheet. It is now a dark cel on the drawing disc (`contact/contact.module.css`, `components/contact/`): three peg holes cut along the top, red-pencil field-guide corners, fields drawn as pencil baselines that ink in green on focus, and a message area ruled like paper. Errors turn the line red with the message beneath, as before.
+- A bouncing-ball chart across the top of the cel shows progress: five keys (start plus one per field), and the ball hops one key, with squash and stretch and onion-skin copies left behind, each time a field becomes valid; it steps back if a field turns invalid. Decorative (`aria-hidden`); each field still reports its own state in text. Mirrored in Arabic. No hops or line animation under reduced motion. Autofill keeps the dark field.
+- Checks: web typecheck passed; ESLint clean. Filled and invalid states exercised in headless Chromium; responsive sweep of `/contact` (ar, en; 320–1440 px): no overflow, no text under 12px. Screenshots at 1440 (en) and 390 (ar).
+
+## 8 December 2026: welcome screen tweaks
+
+- Removed the orange ball under the logo on the welcome screen (`IntroGate.tsx`, `motion.module.css`); the logo's own dot stays.
+- Adding `?intro` to any page address (for example `/en?intro`) clears the "seen" flag and shows the welcome screen again in a normal window, for review. It still stays hidden under reduced motion. Checked in headless Chromium: `/en` after a visit has no gate; `/en?intro` and `/ar?intro` show it.
+
+## 12 December 2026: public sky (gradients, planets, bouncing balls)
+
+- New `components/motion/Cosmos.tsx` + `cosmos.module.css`, mounted once in the public layout behind every public page (`.world` is now `position: relative; isolation: isolate`; the sky sits at z-index -1). Layers: a deep green-to-plum base; four blurred nebula clouds in the logo colours (green, light green, yellow, red) that drift slowly and swing round as the page scrolls; two parallax star fields (near one twinkles); eight planets in logo-ball gradients at several depths (far ones small and soft focus, two with rings), each floating on its own loop and drifting past at its own scroll speed, wrapping round; two edge balls that do three decaying bounces with squash and stretch, then rest; an occasional brand-coloured shooting star. Mirrored for Arabic.
+- Kept reading space clear: large planets sit at the screen edges; middle-of-screen bodies are tiny and far. Under 48rem the four `wide` bodies and both bouncers are hidden.
+- Pages opened up to show the sky: About "Objectives" band no longer paints solid black; page-hero fades use translucent black instead of the canvas colour; the About film hero no longer isolates, so its screen-blended film sits on the sky instead of an empty black group.
+- Performance/accessibility: decorative (`aria-hidden`, no pointer events, `contain: strict`); one passive scroll listener writes transforms in rAF only when scroll changed, no DOM reads per frame; only transform/opacity animate. Reduced motion: everything still.
+- Checks: ESLint clean on changed files; responsive sweep of `/`, `/about`, `/membership`, `/news`, `/contact`, `/partners` (ar, en; 84 views, 320–1440 px): no page overflow. Screenshots at 1440 and 390 (ar). Web typecheck: no errors in changed files; it still fails on two old untracked, unused files (`components/sections/Objectives.tsx`, `MembershipTypes.tsx`, dated 4 Nov) that import content no longer exported. Not removed; awaiting Malek's decision.
+
+## 12 December 2026: geometric shapes only
+
+- Malek asked for no random organic (non-geometric) objects. `components/art/Shapes.tsx` now draws only exact geometry from the animator's toolkit: `Planet` keeps the logo ball but its blob continents became construction lines (equator, meridian, dashed latitudes); `Blob` → `SquashStretch` (the ball four times along its fall, squashing on a floor line) and `Cube` (isometric, brand greens); `Arc` band → `MotionArc` (circular path, ease-in/out spacing ticks, ball on its key); wobbly `Contours` → `Orbits` (concentric true ellipses on a tilt, keyframe diamonds). The wavy `ribbonWarm` image was removed from the homepage hero. Inner-page heroes: the green tone now holds the cube (membership); the red tone's planet now has construction lines.
+- Left as they are: the footer/menu `lines-dark` image (the Society's own parallel flowing lines) and the brand-element fallback covers for news/projects items without an image (waves/ribbons from the Society Drive). Flagged to Malek.
+- Checks: ESLint clean; typecheck has no errors in changed files (still the two old untracked files noted above); overflow sweep of `/`, `/membership`, `/news` (ar, en; 42 views): none. Screenshots of home (ar, en), membership, news, partners heroes.
+
+### 14 Dec 2026: membership cards turn over (home)
+
+- `components/sections/MembershipDeck.tsx` is now a client component. Each card has a front (unchanged) and a back ruled like an exposure sheet: fee, requirements and duties (item titles), rights (the profile's one-line summary, because titles alone would mislead, e.g. honorary "Voting"), and benefits (item titles).
+- Cards turn on hover (`(hover: hover)` only), on tap, or with the card-wide button (`aria-expanded`, Enter/Space). Student and participant share `data-group="entry"` and turn together (CSS `:has` for hover, shared state for tap). RTL turns the other way. Under reduced motion the back replaces the front with no 3D turn.
+- Both faces share one grid cell, so a card is as tall as its back; the front lost its ID-1 aspect ratio (it widened cards once the back set the height).
+- New strings: `home.membership.flip` in both dictionaries and `i18n/types.ts`.
+- Checked: typecheck (only the known orphan Objectives/MembershipTypes errors), ESLint clean on changed files, screenshots at 1440 (en/ar, hover on student, participant, honorary), 820 ar, 390 en tap; no page overflow.
+
+### 14 Dec 2026: home hero planet and rings restored
+
+- At Malek's request the home hero again uses the pre-12-Dec planet with green continents and the wavy contour rings (code taken unchanged from commit c954fe5, now `ContinentPlanet` and `Contours` in `components/art/Shapes.tsx`, used only by the home hero). This is an explicit exception to the 12 Dec "geometric shapes only" pass. Everything else stays geometric; `Orbits` is now unused.
+- Same day: the hero planet's continents were replaced by a simplified Saudi Arabia outline (51 border points, equirectangular, x scaled by cos 24°), same green and same clipped, lit sphere. Component renamed `SaudiPlanet`. Developer-drawn map shape, not an official map; needs the Society's approval like the other provisional art.
+
+### 14 Dec 2026: Governance page
+
+- Governance documents moved off `/policies` into a new `/[locale]/governance` page (`app/[locale]/(public)/governance/`): the five Society PDFs as bound paper stacks (edge count grows with page count, bylaws at double width), each opening the unchanged PDF, plus a note that more documents come when the Society supplies them.
+- Links: "Governance" / "الحوكمة" added beside Policies in the menu drawer's secondary links, at the end of the footer's Policies column, and in the sitemap. `governance` joins `PUBLIC_SECTIONS` (excluded from the main menu list like policies). Dictionary `policiesPage.documents` became `governancePage`; the Policies lead no longer mentions governance.
+- Checked: typecheck (only the known orphan-file errors), ESLint clean, screenshots of /en/governance at 1440, /ar/governance at 390 and /en/policies; no page overflow.
+
+### 14 Dec 2026: partners split by origin; governance arch
+
+- Partners now carry `origin: "saudi" | "international"` (`PARTNER_ORIGINS` in contracts; defaults to Saudi for older entries). Admin partner form has a "Partner type" select. Seed (`society-profile-2026.ts`) and the dev database are classified: Foundry, Nuke, monday.com, Microsoft international; the other eight Saudi. Arab Act and Gulf Axes were assumed Saudi and need Malek's confirmation.
+- Home partner reel: upper strip Saudi, lower strip international, each named by a strip of camera tape on a bare-film leader at the reading start (left in English, right in Arabic); frames run under it and fade. Lists are labelled by the tape for screen readers.
+- Home governance (desktop): the 69 coloured seat dots are gone. The General Assembly is now the logo's film-strip arch (green band with sprocket holes) with the members set into it like frames, vaulting over the Board, who stand on a red-pencil floor line. Scroll draws the arch (mask on `--d`), fades each member in as the draw reaches them, and the logo's ball rides an outer dotted track to rest at the arch's foot. RTL mirrors the drawing. Finished state without JS / reduced motion (`--p: 1`). Phone layout unchanged.
+- Checked: contracts rebuilt; web typecheck (only the known orphan-file errors) and API typecheck clean; ESLint clean; API returns `origin`; screenshots of the reel (en 1440, ar 1440, ar 390) and governance (en/ar 1440 at four scroll points, ar 390); no page overflow.
+
+### 14 Dec 2026: menu backdrop blurs the page
+
+- The menu drawer's root carried `.world-tokens`, which paints the black page background, so the page vanished behind the menu. The root is now transparent, the scrim is a light tint with `backdrop-filter: blur(14px) saturate(1.15)` (plain dim when blur is unsupported or reduced transparency is set), and the panel is 92% opaque with a soft shadow. Checked at 1440 en and 390 ar.

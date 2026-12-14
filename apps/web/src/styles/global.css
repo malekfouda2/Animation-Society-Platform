@@ -168,6 +168,8 @@ img, svg, video { max-inline-size: 100%; block-size: auto; }
 
 /* Night-studio world: the page itself is black so overscroll never flashes white. */
 html:has(.world), body:has(.world) { background: var(--as-black); }
+/* The sky (components/motion/Cosmos.tsx) sits at z-index -1 inside this stacking context. */
+.world { position: relative; isolation: isolate; }
 /* Film grain over the dark world (static; decorative). */
 .world::after {
   content: "";

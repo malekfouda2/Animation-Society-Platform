@@ -1,4 +1,4 @@
-/* Contact: paper on the peg bar of a drawing disc. The disc turns with scroll (--p). */
+/* Contact: a dark cel on the drawing disc. The disc turns with scroll (--p). */
 .desk { padding-block: var(--as-space-8) var(--as-space-24); overflow: clip; }
 .grid { display: grid; gap: var(--as-space-16); align-items: start; }
 @media (min-width: 64rem) { .grid { grid-template-columns: minmax(0, 7fr) minmax(0, 4fr); } }
@@ -22,47 +22,40 @@
   rotate: calc(var(--p, 0.5) * 40deg - 20deg);
 }
 :dir(rtl) .disc { translate: 50% -50%; }
+/* The form's cel: a matte dark sheet on the disc, with peg holes punched along the top and the
+   red-pencil field-guide corners animators draw to mark the safe area. */
 .sheet {
-  /* Light tokens: ink on paper. */
-  --as-canvas: var(--as-white);
-  --as-ink: var(--as-black);
-  --as-ink-soft: #3d3d3d;
-  --as-line: rgb(0 0 0 / 0.1);
-  --as-line-strong: rgb(0 0 0 / 0.3);
-  --as-surface: var(--as-white);
-  --as-focus: var(--as-black);
-  --as-danger: #b3261e;
-  --as-accent-bg: var(--as-black);
-  --as-accent-bg-hover: #262626;
-  --as-accent-ink: var(--as-white);
-  --as-mist: #eef6ea;
-  color-scheme: light;
+  --pencil: rgb(228 67 69 / 0.7);
   position: relative;
   max-inline-size: 40rem;
   margin-inline: auto;
-  padding: 4.5rem clamp(1.25rem, 0.5rem + 3vw, 3rem) clamp(1.5rem, 1rem + 2vw, 3rem);
-  border-radius: 4px;
-  background: #fffef8;
-  color: var(--as-ink);
-  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.4), 0 40px 80px -30px rgb(0 0 0 / 0.9), 0 0 90px -20px rgb(236 216 93 / 0.3);
+  padding: 4rem clamp(1.25rem, 0.5rem + 3vw, 3rem) clamp(1.75rem, 1rem + 2vw, 3rem);
+  border-radius: 6px;
+  background: linear-gradient(160deg, #1b1b1b, #101010 60%);
+  border: 1px solid rgb(255 255 255 / 0.14);
+  box-shadow: 0 40px 80px -30px rgb(0 0 0 / 0.95), 0 0 120px -30px rgb(236 216 93 / 0.25);
   rotate: -1deg;
 }
 :dir(rtl) .sheet { rotate: 1deg; }
-.pegbar {
-  /* Metal peg bar across the top of the sheet. */
+/* Peg holes: two slots and a round hole, cut through to the canvas. */
+.pegs {
   position: absolute;
-  inset-block-start: 1.1rem;
-  inset-inline: 12%;
-  block-size: 0.75rem;
-  border-radius: 4px;
-  background: linear-gradient(#d9d9d9, #8f8f8f);
+  inset-block-start: 1.2rem;
+  inset-inline: 0;
   display: flex;
-  justify-content: space-between;
+  justify-content: center;
   align-items: center;
-  padding-inline: 8%;
+  gap: 22%;
 }
-.pegbar i { display: block; inline-size: 2.4rem; block-size: 1.1rem; border-radius: 1rem; background: linear-gradient(#f2f2f2, #a5a5a5); box-shadow: 0 1px 2px rgb(0 0 0 / 0.4); }
-.pegbar i:nth-child(2) { inline-size: 1.1rem; }
+.pegs i { display: block; inline-size: 2.6rem; block-size: 0.95rem; border-radius: 1rem; background: var(--as-canvas); box-shadow: inset 0 2px 3px rgb(0 0 0 / 0.8), 0 1px 0 rgb(255 255 255 / 0.08); }
+.pegs i:nth-child(2) { inline-size: 0.95rem; }
+/* Field-guide corners in red pencil. */
+.corners { position: absolute; inset: 1rem; pointer-events: none; }
+.corners span { position: absolute; inline-size: 1.75rem; block-size: 1.75rem; border: 0 solid var(--pencil); }
+.corners span:nth-child(1) { inset-block-start: 1.6rem; inset-inline-start: 0; border-block-start-width: 1.5px; border-inline-start-width: 1.5px; }
+.corners span:nth-child(2) { inset-block-start: 1.6rem; inset-inline-end: 0; border-block-start-width: 1.5px; border-inline-end-width: 1.5px; }
+.corners span:nth-child(3) { inset-block-end: 0; inset-inline-start: 0; border-block-end-width: 1.5px; border-inline-start-width: 1.5px; }
+.corners span:nth-child(4) { inset-block-end: 0; inset-inline-end: 0; border-block-end-width: 1.5px; border-inline-end-width: 1.5px; }
 .devNote { margin: var(--as-space-8) auto 0; max-inline-size: 40rem; }
 
 /* Other ways to reach the Society */
@@ -87,5 +80,4 @@
   .disc { inline-size: 150%; }
   .sheet { rotate: 0deg; }
   :dir(rtl) .sheet { rotate: 0deg; }
-  .pegbar { inset-inline: 6%; }
 }

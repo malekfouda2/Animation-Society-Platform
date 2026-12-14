@@ -1,0 +1,170 @@
+/* Partners on film: two strips crossing the frame, frames lit like a projector gate. */
+.section {
+  --film: #16120d;
+  --frame-w: 15rem;
+  --perf: 0.7rem;
+  position: relative;
+  isolation: isolate;
+  overflow-x: clip;
+  padding-block: var(--as-space-24) var(--as-space-16);
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: var(--as-space-6);
+  margin-block-end: var(--as-space-12);
+}
+.heading { margin: 0 0 var(--as-space-2); font-size: var(--as-text-h2); line-height: var(--as-leading-tight); }
+.lead { margin: 0; max-inline-size: 46ch; color: var(--as-ink-soft); }
+.actions { display: flex; flex-wrap: wrap; gap: var(--as-space-3); }
+.pause { display: inline-flex; align-items: center; gap: var(--as-space-2); min-block-size: 44px; }
+/* Pause bars, or a play triangle once paused. */
+.pauseIcon {
+  inline-size: 0.75rem;
+  block-size: 0.8rem;
+  border-inline: 0.22rem solid currentColor;
+}
+.pauseIcon[data-paused] {
+  inline-size: 0;
+  border-inline: 0;
+  border-block: 0.4rem solid transparent;
+  border-inline-start: 0.7rem solid currentColor;
+}
+
+/* The two strips cross: each is wider than the page and turned a few degrees. */
+.cross { display: grid; gap: 0; padding-block: var(--as-space-4); }
+.strip {
+  direction: ltr; /* frames run as film does; logos are pictures, not text */
+  position: relative;
+  inline-size: 120vw;
+  margin-inline-start: -10vw;
+  background: var(--film);
+  padding-block: calc(var(--perf) * 2.4);
+  box-shadow: 0 18px 40px rgb(0 0 0 / 0.45);
+  overflow: hidden;
+}
+.strip[data-row="0"] { rotate: -3deg; z-index: 1; }
+.strip[data-row="1"] { rotate: 2.2deg; margin-block-start: -0.6rem; }
+/* Sprocket holes along both edges. */
+.strip::before,
+.strip::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  block-size: var(--perf);
+  background: repeating-linear-gradient(90deg, transparent 0 0.55rem, var(--as-canvas) 0.55rem 1.35rem, transparent 1.35rem 1.9rem);
+  border-radius: 2px;
+  opacity: 0.95;
+}
+.strip::before { inset-block-start: calc(var(--perf) * 0.7); }
+.strip::after { inset-block-end: calc(var(--perf) * 0.7); }
+
+/* The slate: a leader of bare film at the strip's reading start, with a strip of camera tape naming
+   the strip. It stays put while the frames run under it and fade out behind it. */
+.slate {
+  position: absolute;
+  z-index: 2;
+  inset-block: calc(var(--perf) * 1.9);
+  inset-inline-start: 10vw;
+  display: grid;
+  place-items: center;
+  padding-inline: var(--as-space-6) var(--as-space-4);
+  background: var(--film);
+}
+.slate::after {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 100%;
+  inline-size: 4rem;
+  background: linear-gradient(to right, var(--film), transparent);
+  pointer-events: none;
+}
+.tape {
+  margin: 0;
+  padding: 0.55rem 1.1rem 0.5rem;
+  rotate: -3deg;
+  background:
+    repeating-linear-gradient(90deg, transparent 0 3px, rgb(0 0 0 / 0.06) 3px 4px),
+    var(--as-yellow);
+  color: var(--as-black);
+  font-weight: var(--as-w-title);
+  font-size: var(--as-text-lead);
+  line-height: 1.1;
+  white-space: nowrap;
+  /* Torn tape ends. */
+  clip-path: polygon(0 6%, 3% 0, 97% 4%, 100% 0, 99% 50%, 100% 96%, 96% 100%, 4% 96%, 0 100%, 1% 50%);
+}
+.strip[data-origin="international"] .tape {
+  rotate: 2deg;
+  background: repeating-linear-gradient(90deg, transparent 0 3px, rgb(0 0 0 / 0.06) 3px 4px), var(--as-green-light);
+}
+/* Arabic pages: the slate sits on the right, where an Arabic reader starts. */
+/* The strip itself is LTR, so these are physical sides. */
+:global([dir="rtl"]) .slate { left: auto; right: 0; /* in RTL the strip overhangs on the left only */ padding-inline: var(--as-space-4) var(--as-space-6); }
+:global([dir="rtl"]) .slate::after { left: auto; right: 100%; background: linear-gradient(to left, var(--film), transparent); }
+:global([dir="rtl"]) .tape { direction: rtl; }
+
+.track { display: flex; inline-size: max-content; }
+.frames { display: flex; gap: 0; margin: 0; padding: 0; list-style: none; }
+.frame { flex: none; inline-size: var(--frame-w); padding-inline: 0.5rem; }
+.frameLink { display: grid; gap: 0.35rem; color: inherit; text-decoration: none; border-radius: 6px; }
+.frameLink:focus-visible { outline: 3px solid var(--as-yellow); outline-offset: 4px; }
+
+/* A lit frame: the logo sits on white, as each partner supplied it. */
+.cell {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 4 / 3;
+  padding: 1rem 1.25rem;
+  background: #fff;
+  border-radius: 5px;
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.08), 0 0 28px rgb(255 236 190 / 0.10);
+}
+.logo { display: block; inline-size: 100%; block-size: 100%; max-block-size: 7rem; object-fit: contain; }
+.nameplate { color: #111; font-weight: var(--as-w-title); text-align: center; line-height: 1.2; }
+/* Edge print: the partner's name along the film, as stock carries its own codes. */
+.edge {
+  overflow: hidden;
+  padding-inline: 0.2rem;
+  font-size: 0.75rem;
+  line-height: 1.2;
+  letter-spacing: 0.04em;
+  color: rgb(236 216 93 / 0.8);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.frameLink:hover .edge { color: var(--as-yellow); }
+:lang(ar) .edge { direction: rtl; text-align: right; letter-spacing: 0; }
+
+@media (max-width: 47.99rem) {
+  .tape { font-size: var(--as-text-secondary); padding: 0.4rem 0.8rem; }
+  .slate { padding-inline: var(--as-space-3); }
+  .section { --frame-w: 11rem; padding-block: var(--as-space-16) var(--as-space-12); }
+  .head { align-items: start; }
+  .strip[data-row="0"] { rotate: -2deg; }
+  .strip[data-row="1"] { rotate: 1.5deg; }
+}
+
+/* Motion: each strip runs one copy's length, then loops seamlessly. */
+@media (prefers-reduced-motion: no-preference) {
+  .track { animation: run 70s linear infinite; }
+  .strip[data-row="1"] .track { animation-duration: 82s; animation-direction: reverse; }
+  .section[data-paused] .track,
+  .strip:focus-within .track { animation-play-state: paused; }
+  @media (hover: hover) {
+    .strip:hover .track { animation-play-state: paused; }
+  }
+  @keyframes run { to { transform: translateX(-50%); } }
+}
+
+/* Reduced motion: no running film; the strips stand still and scroll sideways. */
+@media (prefers-reduced-motion: reduce) {
+  .pause { display: none; }
+  .copy, .repeat { display: none; }
+  .strip { inline-size: 100%; margin-inline-start: 0; overflow-x: auto; scroll-snap-type: x proximity; }
+  .frame { scroll-snap-align: start; }
+}

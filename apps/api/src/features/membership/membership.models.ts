@@ -103,6 +103,22 @@ const applicationSchema = new Schema(
       default: null,
     },
     paymentAttempt: { type: Number, required: true, default: 0 },
+    /** When the membership was created from this application. */
+    activatedAt: { type: Date, default: null },
+    /** Supporting membership: the donation received by bank transfer, recorded by an administrator. */
+    donation: {
+      type: new Schema(
+        {
+          amountMinor: { type: Number, required: true, min: 0 },
+          receivedOn: { type: String, required: true, maxlength: 10 },
+          reference: { type: String, required: true, maxlength: 80 },
+          recordedBy: { type: Schema.Types.ObjectId, ref: "User", required: true },
+          recordedAt: { type: Date, required: true },
+        },
+        { _id: false },
+      ),
+      default: null,
+    },
     /** Latest correction request or rejection reason (also kept in the history). */
     staffMessage: { type: String, default: null, maxlength: 1000 },
     submittedAt: { type: Date, default: null },

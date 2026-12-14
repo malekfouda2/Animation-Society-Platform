@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { Cosmos } from "@/components/motion/Cosmos";
 import { Cursor } from "@/components/motion/Cursor";
 import { IntroGate } from "@/components/motion/IntroGate";
 import { MotionEngine } from "@/components/motion/MotionEngine";
@@ -22,6 +23,7 @@ export default async function PublicLayout({
   const other = otherLocale(locale);
   return (
     <div className="world">
+      <Cosmos />
       <IntroGate
         otherLocale={other}
         otherHref={`/${other}`}

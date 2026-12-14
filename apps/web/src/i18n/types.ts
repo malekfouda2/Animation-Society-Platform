@@ -7,6 +7,7 @@ export const PUBLIC_SECTIONS = [
   "partners",
   "contact",
   "policies",
+  "governance",
 ] as const;
 export type PublicSection = (typeof PUBLIC_SECTIONS)[number];
 
@@ -24,6 +25,9 @@ interface EmptyCopy {
  * membership types, initiatives…) lives in src/content and is shared across pages.
  * Every locale must satisfy this type, so a missing key fails typecheck.
  */
+/** The re-confirmation prompt for sensitive admin actions. */
+export interface ReauthDict { title: string; lead: string; code: string; confirm: string; confirming: string; cancel: string; wrong: string; failed: string; sessionEnded: string }
+
 export interface Dictionary {
   meta: { siteName: string; tagline: string; description: string };
   a11y: {
@@ -68,13 +72,27 @@ export interface Dictionary {
   home: {
     hero: { scroll: string };
     video: { heading: string; play: string; caption: string; label: string };
-    about: { heading: string };
+    about: {
+      heading: string;
+      vision: string;
+      mission: string;
+      facts: { founded: string; licence: string; registration: string; region: string };
+      assemblyCount: string;
+    };
     objectives: { heading: string; lead: string };
     fields: { heading: string; lead: string; hint: string };
-    membership: { heading: string; journey: string; types: string; granted: string; plansNote: string };
+    membership: {
+      heading: string;
+      journey: string;
+      types: string;
+      granted: string;
+      plansNote: string;
+      /** The membership cards' turn-over: button names and the back's section labels. */
+      flip: { show: string; hide: string; hint: string; requirements: string; rights: string; benefits: string };
+    };
     projects: { heading: string; lead: string; empty: EmptyCopy };
     governance: { heading: string; board: string; boardEmpty: EmptyCopy; assembly: string; readMore: string };
-    partners: { heading: string; empty: EmptyCopy; all: string };
+    partners: { heading: string; lead: string; empty: EmptyCopy; all: string; pause: string; play: string; saudi: string; international: string };
     news: { heading: string; empty: EmptyCopy; all: string };
     closing: { heading: string; body: string };
   };
@@ -154,7 +172,8 @@ export interface Dictionary {
     links: string;
     devNote: string;
   };
-  policiesPage: { title: string; lead: string; pending: EmptyCopy; documents: { title: string; lead: string; meta: string } };
+  policiesPage: { title: string; lead: string; pending: EmptyCopy };
+  governancePage: { title: string; lead: string; meta: string; open: string; missing: string };
   auth: AuthDict;
   membership: MembershipDict;
   members: MembersDict;
@@ -169,7 +188,15 @@ export interface Dictionary {
   };
   admin: {
     title: string;
-    nav: { overview: string; security: string; audit: string; posts: string; projects: string; partners: string; sections: string; media: string; applications: string; plans: string; members: string };
+    nav: { overview: string; security: string; audit: string; posts: string; projects: string; partners: string; sections: string; media: string; applications: string; plans: string; members: string; emails: string };
+    reauth: ReauthDict;
+    emails: {
+      title: string; lead: string; filters: string; tabs: Record<"failed" | "pending", string>;
+      to: string; subject: string; attempts: string; error: string; created: string;
+      retry: string; retrying: string; queued: string; retryFailed: string;
+      empty: Record<"failed" | "pending", { title: string; body: string }>;
+      page: string; previous: string; next: string;
+    };
     roles: { admin: string; editor: string; member: string };
     welcome: string;
     roleLine: string;
@@ -272,6 +299,7 @@ export interface ContentAdminDict {
   approvals: Record<Approval, string>;
   postTypes: Record<"news" | "event", string>;
   progress: Record<"ongoing" | "upcoming" | "completed", string>;
+  origins: Record<"saudi" | "international", string>;
   sections: { details: string; text: string };
   langs: { ar: string; en: string };
   fields: {
@@ -283,6 +311,7 @@ export interface ContentAdminDict {
     location: string; locationHint: string;
     registrationUrl: string; externalUrl: string; url: string; urlHint: string;
     field: string; progress: string; progressLabel: string; progressLabelHint: string;
+    origin: string; originHint: string;
     cover: string; coverHint: string;
   };
   actions: {
@@ -349,7 +378,7 @@ export interface MembersDict {
   states: Record<MemberStatus, string>;
   testStamp: string;
   testNote: string;
-  errors: Record<"required" | "too_long" | "date" | "extend_after" | "conflict" | "forbidden" | "session_ended" | "network" | "rate_limited" | "failed", string>;
+  errors: Record<"required" | "too_long" | "date" | "extend_after" | "conflict" | "forbidden" | "session_ended" | "network" | "rate_limited" | "failed" | "name_ar" | "name_en" | "media_type" | "media_too_large", string>;
   portal: {
     title: string; lead: string;
     none: { title: string; body: string; action: string };
@@ -377,13 +406,14 @@ export interface MembersDict {
     back: string; details: string; email: string; from: string; daysLeft: string; cardVersion: string; suspendedFor: string;
     periods: string; history: string; noHistory: string; by: string; server: string;
     sources: Record<"extension" | "payment", string>;
-    actions: Record<"created" | "suspended" | "reinstated" | "extended" | "card_reissued", string>;
+    actions: Record<"created" | "suspended" | "reinstated" | "extended" | "card_reissued" | "details_changed", string>;
     manage: string; manageLead: string;
-    suspend: string; reinstate: string; extend: string; reissue: string;
+    suspend: string; reinstate: string; extend: string; reissue: string; details_edit: string;
+    photo: string; noPhoto: string; replacePhoto: string; photoHint: string; photoReady: string; exporting: string; exportFailed: string;
     reason: string; reasonHint: string; untilLabel: string; untilHint: string;
-    confirm: Record<"suspend" | "reinstate" | "extend" | "reissue", string>;
-    warn: Record<"suspend" | "reinstate" | "extend" | "reissue", string>;
-    done: Record<"suspend" | "reinstate" | "extend" | "reissue", string>;
+    confirm: Record<"suspend" | "reinstate" | "extend" | "reissue" | "details", string>;
+    warn: Record<"suspend" | "reinstate" | "extend" | "reissue" | "details", string>;
+    done: Record<"suspend" | "reinstate" | "extend" | "reissue" | "details", string>;
     working: string; cancel: string;
   };
 }
@@ -401,7 +431,7 @@ export interface MembershipDict {
   errors: Record<
     "required" | "too_long" | "phone" | "plan" | "plan_unavailable" | "photo" | "media_type" | "media_unreadable" | "media_small" | "media_too_large"
     | "price" | "duration" | "slug" | "slug_taken" | "conflict" | "locked" | "rate_limited" | "session_ended" | "forbidden" | "network" | "failed"
-    | "date" | "age" | "student_proof" | "prior_membership" | "month" | "name_ar" | "name_en" | "meeting" | "no_refund" | "payment_required" | "plan_locked",
+    | "date" | "age" | "student_proof" | "prior_membership" | "month" | "name_ar" | "name_en" | "meeting" | "no_refund" | "payment_required" | "plan_locked" | "donation_min" | "donation_required",
     string
   >;
   optional: string;
@@ -410,7 +440,7 @@ export interface MembershipDict {
     title: string;
     lead: string;
     steps: readonly [string, string, string, string];
-    payTitle: string; payLead: string; noRefund: string; payAndSend: string; paying: string; devPayNote: string; payClosed: string; paidLine: string; simulated: string;
+    payTitle: string; payLead: string; noRefund: string; payAndSend: string; paying: string; devPayNote: string; payClosed: string; paidLine: string; simulated: string; payNow: string; approvedPay: string;
     stepsLabel: string;
     plan: string;
     noPlans: { title: string; body: string };
@@ -459,7 +489,8 @@ export interface MembershipDict {
       submittedPlan: string; draftPlan: string; noPlan: string;
       history: string; noHistory: string; by: string; applicant: string; server: string;
       decide: string; decideLead: string;
-      paymentRow: string; paidValue: string; notPaid: string; simulated: string; reasonHintPaid: string;
+      paymentRow: string; paidValue: string; notPaid: string; simulated: string; reasonHintPaid: string; awaitingPayment: string;
+      donationTitle: string; donationLead: string; donationAmount: string; donationAmountHint: string; donationDate: string; donationRef: string; donationSave: string; donationSaving: string; donationRecorded: string; donationDone: string;
       approve: string; approving: string; approveLead: string; meetingConfirm: string; meetingHint: string;
       requestChanges: string; requesting: string; messageLabel: string; messageHint: string; sendRequest: string;
       reject: string; rejecting: string; reasonLabel: string; reasonHint: string; confirmReject: string;

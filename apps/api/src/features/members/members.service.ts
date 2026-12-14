@@ -13,6 +13,7 @@ import {
   type AdminMemberList,
   type AdminMemberRow,
   type MemberAction,
+  type MemberDetailsInput,
   type MemberListQuery,
   type MemberMembership,
   type MemberPayment,
@@ -27,6 +28,7 @@ import { digest, randomToken, type SecretBox } from "../auth/secrets.js";
 import { Email } from "../email/email.model.js";
 import type { Mailer } from "../email/email.service.js";
 import type { MembershipActivation } from "../membership/membership.service.js";
+import { MediaAsset } from "../media/media.model.js";
 import { PaymentOrder } from "../payments/payment.model.js";
 import type { CardData } from "./card.renderer.js";
 import { MemberCounter, Membership, MembershipPeriod, WorkerLease } from "./members.models.js";
@@ -240,6 +242,7 @@ export function createMembersService({ mailer, publicOrigin, box, photos, render
         suspendedAt: d.suspendedAt?.toISOString() ?? null,
         suspendReason: d.suspendReason,
         cardVersion: d.cardVersion,
+        photo: d.photoId ? { id: String(d.photoId) } : null,
         periods: periods.map((p) => ({ startsOn: riyadhDate(p.startsAt), endsOn: lastDay(p.endsAt), source: p.source, reason: p.reason ?? null })),
         history: events.flatMap((e) => {
           const action = e.action.replace(/^membership\./, "");
@@ -293,6 +296,29 @@ export function createMembersService({ mailer, publicOrigin, box, photos, render
       return service.adminGet(id);
     },
 
+    /**
+     * Corrects the name or photo the card prints, and reissues the card so copies with the old
+     * details stop verifying. A new photo must be a private member photo uploaded by this
+     * administrator or by the member.
+     */
+    async updateDetails(auth: AuthenticatedSession, id: string, input: MemberDetailsInput): Promise<AdminMember> {
+      if (input.photoId) {
+        const owner = mongoose.isValidObjectId(id) ? await Membership.findById(id, { userId: 1 }).lean() : null;
+        const uploaders = [auth.userId, ...(owner ? [String(owner.userId)] : [])];
+        const ok = await MediaAsset.exists({ _id: input.photoId, purpose: "member_photo", createdBy: { $in: uploaders } });
+        if (!ok) throw new HttpError("validation_failed", "Upload the photo again", { photoId: ["photo"] });
+      }
+      await change(auth, id, input.version, {
+        guard: {},
+        refused: STALE,
+        set: (c) => ({ name: input.name, ...(input.photoId ? { photoId: input.photoId } : {}), ...newToken(), cardVersion: c.cardVersion + 1 }),
+        action: "details_changed",
+        reason: input.reason,
+        meta: (c) => ({ nameChanged: c.name.ar !== input.name.ar || c.name.en !== input.name.en, photoChanged: input.photoId !== "", cardVersion: c.cardVersion + 1 }),
+      });
+      return service.adminGet(id);
+    },
+
     /** CSV of the filtered members. Holds no phone, photo, birth date or payment data. */
     async exportCsv(auth: AuthenticatedSession, q: MemberListQuery): Promise<string> {
       const at = now();
@@ -312,18 +338,19 @@ export function createMembersService({ mailer, publicOrigin, box, photos, render
      * It runs from today to the end of the current financial year.
      */
     async activate(session: ClientSession, input: MembershipActivation): Promise<{ memberNumber: string }> {
-      const { at } = input;
-      const endsAt = endOfRiyadhDay(proratedFee(0, at).periodEnd);
+      // The membership counts from the payment date and runs to the end of that financial year.
+      const { at, startsAt } = input;
+      const endsAt = endOfRiyadhDay(proratedFee(0, startsAt).periodEnd);
       const year = Number(riyadhDate(at).slice(0, 4));
       const counter = await MemberCounter.findOneAndUpdate({ _id: year }, { $inc: { seq: 1 } }, { session, upsert: true, returnDocument: "after" }).lean();
       const memberNumber = formatMemberNumber(year, counter.seq);
       const [doc] = await Membership.create([{
         userId: input.userId, applicationId: input.applicationId, memberNumber, email: input.email,
         name: input.name, plan: input.plan, planKey: input.planKey, photoId: input.photoId,
-        startsAt: at, endsAt, ...newToken(), test: input.simulated, version: 0, createdAt: at, updatedAt: at,
+        startsAt, endsAt, ...newToken(), test: input.simulated, version: 0, createdAt: at, updatedAt: at,
       }], { session });
       if (!doc) throw new Error("membership not created");
-      await MembershipPeriod.create([{ membershipId: doc._id, startsAt: at, endsAt, source: "payment", sourceKey: `order:${input.orderId}`, reason: null, at }], { session });
+      await MembershipPeriod.create([{ membershipId: doc._id, startsAt, endsAt, source: "payment", sourceKey: `order:${input.orderId}`, reason: null, at }], { session });
       await audit({ actorId: null, actorKind: "system", action: "membership.created", targetType: "membership", targetId: String(doc._id), meta: { memberNumber, orderId: input.orderId, simulated: input.simulated } }, at, session);
       return { memberNumber };
     },

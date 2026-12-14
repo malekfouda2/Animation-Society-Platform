@@ -158,8 +158,7 @@
 .goals {
   padding-block: var(--as-space-16) var(--as-space-24);
   background:
-    linear-gradient(to bottom, transparent, rgb(137 193 109 / 0.06) 30%, transparent),
-    var(--as-canvas);
+    linear-gradient(to bottom, transparent, rgb(137 193 109 / 0.08) 30%, transparent);
   border-block: 1px solid var(--as-line);
   scroll-margin-block-start: 3.5rem;
 }

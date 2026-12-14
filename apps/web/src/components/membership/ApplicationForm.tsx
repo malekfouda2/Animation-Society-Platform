@@ -40,14 +40,16 @@ function failureMessage(res: Extract<ApiResult<unknown>, { ok: false }>): ErrorK
 }
 
 /** Which step of the sequence the application is at (fill in, review, decision, payment). */
-function stepOf(status: MemberApplication["status"] | null): number {
+function stepOf(status: MemberApplication["status"] | null, payDue: boolean): number {
+  // Approved after its year ended: the new year's fee is the step in hand.
+  if (payDue) return 1;
   if (!status || status === "draft" || status === "needs_changes") return 0;
   if (status === "submitted") return 2;
   return status === "approved" ? 4 : 3;
 }
 
-export function Steps({ dict, status }: { dict: MembershipDict; status: MemberApplication["status"] | null }) {
-  const current = stepOf(status);
+export function Steps({ dict, status, payDue = false }: { dict: MembershipDict; status: MemberApplication["status"] | null; payDue?: boolean }) {
+  const current = stepOf(status, payDue);
   return (
     <ol className={styles.steps} aria-label={dict.apply.stepsLabel}>
       {dict.apply.steps.map((label, i) => (
@@ -85,7 +87,7 @@ export function ApplicationForm({ locale, dict, initial, plans, simulatedPayment
   // Latest allowed values for the date fields (today, this month), fixed when the form opens.
   const [today] = useState(() => new Date().toISOString().slice(0, 10));
   const [errors, setErrors] = useState<Fields>({});
-  const [busy, setBusy] = useState<"save" | "submit" | "reapply" | "photoId" | "studentProofId" | null>(null);
+  const [busy, setBusy] = useState<"save" | "submit" | "pay" | "reapply" | "photoId" | "studentProofId" | null>(null);
   const [message, setMessage] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
   const [dirty, setDirty] = useState(false);
   const [noRefund, setNoRefund] = useState(false);
@@ -180,6 +182,19 @@ export function ApplicationForm({ locale, dict, initial, plans, simulatedPayment
     statusRef.current?.focus();
   }
 
+  /** Approved after its financial year ended: pays this year's fee and activates (simulated in development). */
+  async function onPayApproved() {
+    if (!app) return;
+    if (!noRefund) { showFields({ acceptNoRefund: ["no_refund"] }); return; }
+    setBusy("pay");
+    setMessage(null);
+    const res = await callApi("POST", "/account/application/simulate-payment", { version: app.version, acceptNoRefund: true });
+    setBusy(null);
+    if (!res.ok) { setMessage({ tone: "error", text: dict.errors[failureMessage(res)] }); return; }
+    setApp(memberApplicationSchema.parse(res.data));
+    statusRef.current?.focus();
+  }
+
   /** Reopens a rejected application as a draft; the server enforces the waiting period. */
   async function onReapply() {
     if (!app) return;
@@ -263,12 +278,29 @@ export function ApplicationForm({ locale, dict, initial, plans, simulatedPayment
 
   return (
     <div className={styles.application}>
-      <Steps dict={dict} status={status} />
+      <Steps dict={dict} status={status} payDue={app?.canPay ?? false} />
 
       <div ref={statusRef} tabIndex={-1} className={styles.statusPanel} data-status={status ?? "draft"} role="status">
         <p className={styles.statusTitle}>{a.status[status ?? "draft"].title}</p>
-        <p>{a.status[status ?? "draft"].body}</p>
+        <p>{app?.canPay ? a.approvedPay : a.status[status ?? "draft"].body}</p>
         {app?.payment ? <p className={styles.due}>{a.paidLine.replace("{amount}", formatPrice(app.payment.amountMinor, app.payment.currency, locale)).replace("{date}", dayFmt.format(new Date(app.payment.paidAt)))}{app.payment.simulated ? <> <span className={styles.demo}>{a.simulated}</span></> : null}</p> : null}
+        {app?.due ? (
+          <p className={styles.due}>
+            {a.due
+              .replace("{amount}", formatPrice(app.due.amountMinor, app.due.currency, locale))
+              .replace("{months}", String(app.due.months))
+              .replace("{end}", dayFmt.format(new Date(`${app.due.periodEnd}T12:00:00Z`)))}
+          </p>
+        ) : null}
+        {app?.canPay ? (
+          simulatedPayments ? (
+            <>
+              {noRefundBox}
+              <p><button type="button" className="btn btn-primary" aria-busy={busy === "pay" || undefined} onClick={() => { void onPayApproved(); }}>{busy === "pay" ? a.paying : a.payNow}</button></p>
+              {message?.tone === "error" ? <p className={content.message} data-tone="error" role="alert">{message.text}</p> : null}
+            </>
+          ) : <p>{a.payClosed}</p>
+        ) : null}
         {app?.staffMessage ? (
           <blockquote className={styles.staffNote}>
             <p className={styles.staffNoteLabel}>{status === "rejected" ? a.rejectReason : a.staffMessage}</p>

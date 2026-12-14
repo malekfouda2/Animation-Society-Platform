@@ -16,7 +16,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 }
 
 /*
- * Contact at the animator's desk: the form is a sheet of paper on the peg bar of a drawing disc
+ * Contact at the animator's desk: the form is a dark cel, punched for the pegs, on a drawing disc
  * (the rotating light table animators turn while drawing). The disc turns a little as the page
  * scrolls. Other ways to reach the Society sit beside it.
  */
@@ -32,7 +32,8 @@ export default async function ContactPage({ params }: { params: Params }) {
           <div className={styles.station}>
             <span className={styles.disc} aria-hidden="true" />
             <div className={styles.sheet} data-enter="sheet">
-              <span className={styles.pegbar} aria-hidden="true"><i /><i /><i /></span>
+              <span className={styles.pegs} aria-hidden="true"><i /><i /><i /></span>
+              <span className={styles.corners} aria-hidden="true"><span /><span /><span /><span /></span>
               <ContactForm locale={locale} labels={c.form} />
             </div>
             <p className={`status-note ${styles.devNote}`}>{c.devNote}</p>

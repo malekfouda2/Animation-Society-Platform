@@ -1,7 +1,8 @@
-import { API_BASE_PATH, adminMemberListSchema, memberListQuerySchema, type MemberFilter } from "@as/contracts";
+import { adminMemberListSchema, memberListQuerySchema, type MemberFilter } from "@as/contracts";
 import type { Metadata } from "next";
 import Link from "next/link";
 import content from "@/components/admin/content.module.css";
+import { ExportButton } from "@/components/membership/ExportButton";
 import styles from "@/components/membership/membership.module.css";
 import shell from "@/components/shell/shell.module.css";
 import { getDictionary } from "@/i18n";
@@ -55,7 +56,7 @@ export default async function MembersList({ params, searchParams }: { params: Pa
           <h1>{a.title}</h1>
           <p className={shell.lead}>{a.lead}</p>
         </div>
-        <a href={`${API_BASE_PATH}/admin/members/export.csv?${exportQs}`} className="btn btn-secondary" download>{a.export}</a>
+        <ExportButton query={exportQs} label={a.export} busyLabel={a.exporting} failed={a.exportFailed} reauth={dict.admin.reauth} />
       </div>
 
       <nav aria-label={a.filters}>

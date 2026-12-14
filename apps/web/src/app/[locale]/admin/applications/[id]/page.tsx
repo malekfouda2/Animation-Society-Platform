@@ -121,7 +121,7 @@ export default async function ApplicationDetail({ params }: { params: Params }) 
             {app.history.length === 0 ? <p className={styles.muted}>{d.noHistory}</p> : <History events={app.history} locale={locale} dict={m} who={who} />}
           </section>
         </div>
-        <ReviewPanel app={app} dict={m} />
+        <ReviewPanel app={app} dict={m} locale={locale} reauth={dict.admin.reauth} />
       </div>
     </>
   );

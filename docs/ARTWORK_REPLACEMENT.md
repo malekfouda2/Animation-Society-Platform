@@ -84,11 +84,11 @@ The four original field illustrations were recoloured on 4 November 2026 to logo
 
 ## Night studio vectors and motion (added 5 November 2026)
 
-`apps/web/src/components/art/Shapes.tsx` holds vector shapes redrawn from the Society's Visual Elements: `Planet` (the logo ball as a lit planet with green continents, from Visual Elements 3-1), `Blob` (three organic shapes, VE 3), `Arc` (sweeping band, VE 3), `Contours` (wobbly rings, VE 2-1 and 4-1) and `Balls` (dot clusters, VE 1 and 3). Guideline colours only; the navy ground of VE 3 is dropped. They're decorative (`aria-hidden`), status: temporary, developer-drawn from supplied art, needs the Society's review.
+`apps/web/src/components/art/Shapes.tsx` holds decorative vectors built only from exact geometry (circles, ellipses, circular arcs, polygons), drawn from the animator's toolkit: `Planet` (the logo ball as a lit sphere crossed by construction lines), `SquashStretch` (one ball four times along its fall, squashing on the floor line), `Cube` (isometric cube in the brand greens), `MotionArc` (a circular motion path with ease-in/ease-out spacing ticks and the ball on its key), `Orbits` (concentric true ellipses with keyframe diamonds, like a timing chart) and `Balls` (dot clusters, VE 1 and 3). On 12 December 2026 Malek asked for no organic shapes: the earlier `Blob`, `Arc` band, wobbly `Contours` and the planet's blob continents (redrawn from Visual Elements 2-4) were removed, and the wavy `ribbonWarm` image left the homepage hero. Guideline colours only. Decorative (`aria-hidden`); status: temporary, developer-drawn, needs the Society's review.
 
 Each shape (and `Art`) takes `speed` (scroll parallax factor) and `depth` (pointer depth in px), read by `components/motion/MotionEngine.tsx`. To swap a shape for a supplied illustration, replace the component's SVG or render `Art` with the same `speed`/`depth`; layout code doesn't change. Don't centre these layers with the CSS `translate` property: the engine owns it.
 
-Drive raster art on dark pages is feathered with a radial `mask-image` so rectangular crops don't show edges (`page.module.css .heroArt`, `home.module.css .heroRibbon`).
+Drive raster art on dark pages is feathered with a radial `mask-image` so rectangular crops don't show edges (`page.module.css .heroArt`).
 
 ## Homepage section devices (added 8 November 2026)
 

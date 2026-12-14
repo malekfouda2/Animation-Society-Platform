@@ -60,7 +60,8 @@
 .stepTitle { font-size: var(--as-text-lead); margin-block-end: var(--as-space-1); }
 .stepBody { margin: 0; color: var(--as-ink-soft); font-size: var(--as-text-secondary); }
 
-/* Membership deck (home): four cards spread on the table, straightening and lifting on hover. */
+/* Membership deck (home): five cards spread on the table, straightening, lifting and turning over on
+   hover (or tap / button). The two entry memberships share data-group="entry" and turn together. */
 .deck {
   display: grid;
   gap: var(--as-space-4);
@@ -80,22 +81,121 @@
   --cx: 100%;
   position: relative;
   display: grid;
-  grid-template-rows: auto 1fr auto auto;
-  gap: var(--as-space-2);
-  aspect-ratio: 1.586; /* ID-1 card; grows if the text needs more room */
-  padding: var(--as-space-6);
   border-radius: var(--as-radius-md);
+  perspective: 1400px;
   color: var(--as-black);
-  background:
-    repeating-radial-gradient(circle at var(--cx) 0, transparent 0 18px, rgb(0 0 0 / 0.09) 18px 19.5px),
-    var(--card-bg, var(--as-green));
-  box-shadow: 0 1px 0 rgb(255 255 255 / 0.25) inset, 0 24px 48px -24px rgb(0 0 0 / 0.9);
 }
 :dir(rtl) .card { --cx: 0%; }
 .card[data-type="student"] { --card-bg: var(--as-green-light); }
 .card[data-type="participant"] { --card-bg: var(--as-yellow); }
 .card[data-type="supporting"] { --card-bg: var(--as-red); }
 .card[data-type="honorary"] { --card-bg: var(--as-white); }
+
+/* Both faces sit in one grid cell, so the card takes the height of the taller face. */
+.cardFlip {
+  display: grid;
+  transform-style: preserve-3d;
+}
+.cardFace {
+  grid-area: 1 / 1;
+  display: grid;
+  gap: var(--as-space-2);
+  padding: var(--as-space-6);
+  border-radius: var(--as-radius-md);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  box-shadow: 0 1px 0 rgb(255 255 255 / 0.25) inset, 0 24px 48px -24px rgb(0 0 0 / 0.9);
+}
+.cardFront {
+  grid-template-rows: auto 1fr auto auto;
+  /* No aspect-ratio: the back sets the height, and a ratio would then widen the card. */
+  min-block-size: 11rem;
+  background:
+    repeating-radial-gradient(circle at var(--cx) 0, transparent 0 18px, rgb(0 0 0 / 0.09) 18px 19.5px),
+    var(--card-bg, var(--as-green));
+}
+/* The back: an exposure-sheet ruling (horizontal frame lines, a key column at the inline start). */
+.cardBack {
+  align-content: start;
+  gap: var(--as-space-2);
+  transform: rotateY(180deg);
+  background:
+    linear-gradient(to right, transparent 0 1.1rem, rgb(0 0 0 / 0.16) 1.1rem calc(1.1rem + 1px), transparent 0),
+    repeating-linear-gradient(to bottom, transparent 0 1.35rem, rgb(0 0 0 / 0.07) 1.35rem calc(1.35rem + 1px)),
+    var(--card-bg, var(--as-green));
+  padding-inline-start: calc(var(--as-space-6) + 0.4rem);
+}
+:dir(rtl) .cardBack {
+  background:
+    linear-gradient(to left, transparent 0 1.1rem, rgb(0 0 0 / 0.16) 1.1rem calc(1.1rem + 1px), transparent 0),
+    repeating-linear-gradient(to bottom, transparent 0 1.35rem, rgb(0 0 0 / 0.07) 1.35rem calc(1.35rem + 1px)),
+    var(--card-bg, var(--as-green));
+}
+.backName { font-size: var(--as-text-meta); font-weight: var(--as-w-subtitle); opacity: 0.8; }
+.backFee {
+  font-size: var(--as-text-lead);
+  font-weight: var(--as-w-title);
+  line-height: var(--as-leading-tight);
+  padding-block-end: var(--as-space-2);
+  border-block-end: 1px solid rgb(0 0 0 / 0.3);
+}
+.backList { display: grid; gap: var(--as-space-2); margin: 0; }
+.backList dt { font-size: var(--as-text-meta); font-weight: var(--as-w-title); }
+.backList dd { margin: 0; font-size: var(--as-text-meta); font-weight: var(--as-w-text); line-height: 1.45; }
+
+/* Turned: by button/tap (data-turned), or by hovering any card of the same group. */
+.card[data-turned] .cardFlip { transform: rotateY(180deg); }
+@media (hover: hover) {
+  .card[data-group]:hover .cardFlip,
+  .deck:has(.card[data-group="entry"]:hover) .card[data-group="entry"] .cardFlip { transform: rotateY(180deg); }
+}
+:dir(rtl) .card[data-turned] .cardFlip { transform: rotateY(-180deg); }
+@media (hover: hover) {
+  :dir(rtl) .card[data-group]:hover .cardFlip,
+  :dir(rtl) .deck:has(.card[data-group="entry"]:hover) .card[data-group="entry"] .cardFlip { transform: rotateY(-180deg); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .cardFlip { transition: transform 700ms cubic-bezier(0.5, -0.25, 0.25, 1.3); }
+}
+/* Reduced motion: no turn in space; the back simply replaces the front. */
+@media (prefers-reduced-motion: reduce) {
+  .cardFlip, .card[data-turned] .cardFlip { transform: none !important; }
+  .cardBack { transform: none; visibility: hidden; }
+  .card[data-turned] .cardBack { visibility: visible; }
+  .card[data-turned] .cardFront { visibility: hidden; }
+  @media (hover: hover) {
+    .card[data-group]:hover .cardBack,
+    .deck:has(.card[data-group="entry"]:hover) .card[data-group="entry"] .cardBack { visibility: visible; }
+    .card[data-group]:hover .cardFront,
+    .deck:has(.card[data-group="entry"]:hover) .card[data-group="entry"] .cardFront { visibility: hidden; }
+  }
+}
+
+/* The whole card is the turn button; it carries the accessible name, the faces stay readable. */
+.cardTurn {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: inherit;
+  background: none;
+  cursor: pointer;
+}
+.cardTurn:focus-visible { outline: 3px solid var(--as-yellow); outline-offset: 4px; }
+.cardTurnIcon {
+  inline-size: 1.1rem;
+  block-size: 1.1rem;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.7;
+}
+
 @media (min-width: 64rem) {
   .card { rotate: var(--tilt); translate: 0 calc(max(var(--k) - 1.5, 1.5 - var(--k)) * 0.9rem); }
   :dir(rtl) .card { rotate: calc(-1 * var(--tilt)); }
@@ -104,10 +204,20 @@
   .card { transition: rotate var(--motion-300) var(--ease-out), translate var(--motion-300) var(--ease-out); }
 }
 @media (min-width: 64rem) and (hover: hover) {
-  .card:hover { z-index: 1; rotate: 0deg; translate: 0 -1.25rem; }
-  :dir(rtl) .card:hover { rotate: 0deg; }
+  .card:hover,
+  .deck:has(.card[data-group="entry"]:hover) .card[data-group="entry"] { z-index: 1; rotate: 0deg; translate: 0 -1.25rem; }
 }
-.cardSociety { font-size: var(--as-text-meta); font-weight: var(--as-w-subtitle); opacity: 0.8; }
+@media (min-width: 64rem) {
+  .card[data-turned] { z-index: 1; rotate: 0deg; translate: 0 -1.25rem; }
+}
+.cardSociety {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--as-space-2);
+  font-size: var(--as-text-meta);
+  font-weight: var(--as-w-subtitle);
+  opacity: 0.85;
+}
 .cardName { align-self: end; font-size: var(--as-text-h3); font-weight: var(--as-w-title); line-height: var(--as-leading-tight); }
 .cardWho { font-size: var(--as-text-secondary); font-weight: var(--as-w-text); line-height: 1.45; }
 .cardGranted {
@@ -125,9 +235,8 @@
   .card {
     position: sticky;
     inset-block-start: calc(5.5rem + var(--k) * 1.1rem);
-    aspect-ratio: auto;
-    min-block-size: 13.5rem;
     rotate: calc((var(--k) - 1.5) * 1.2deg);
-    box-shadow: 0 1px 0 rgb(255 255 255 / 0.25) inset, 0 -18px 40px -18px rgb(0 0 0 / 0.95);
   }
+  .cardFront { min-block-size: 13.5rem; }
+  .cardFace { box-shadow: 0 1px 0 rgb(255 255 255 / 0.25) inset, 0 -18px 40px -18px rgb(0 0 0 / 0.95); }
 }

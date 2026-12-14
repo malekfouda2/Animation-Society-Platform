@@ -13,14 +13,15 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 
 export default async function NewPlan({ params }: { params: Params }) {
   const locale = await resolveLocale(params);
-  const m = getDictionary(locale).membership;
+  const dict = getDictionary(locale);
+  const m = dict.membership;
   return (
     <>
       <div className={styles.detailHead}>
         <Link href={`/${locale}/admin/plans`} className={styles.crumb}>{m.admin.plans.back}</Link>
         <h1>{m.admin.plans.newTitle}</h1>
       </div>
-      <PlanEditor locale={locale} dict={m} plan={null} />
+      <PlanEditor locale={locale} dict={m} reauth={dict.admin.reauth} plan={null} />
     </>
   );
 }

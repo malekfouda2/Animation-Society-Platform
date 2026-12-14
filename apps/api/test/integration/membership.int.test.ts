@@ -11,7 +11,7 @@ import { hashPassword } from "../../src/features/auth/secrets.js";
 import { createMailer, localInboxTransport } from "../../src/features/email/email.service.js";
 import { createMembershipService } from "../../src/features/membership/membership.service.js";
 import { Membership } from "../../src/features/members/members.models.js";
-import { ApplicationEvent } from "../../src/features/membership/membership.models.js";
+import { Application, ApplicationEvent } from "../../src/features/membership/membership.models.js";
 import { PaymentOrder } from "../../src/features/payments/payment.model.js";
 import { ORIGIN, buildApp, connectFresh, lastEmail, testClock, testUri } from "./helpers.js";
 
@@ -144,7 +144,9 @@ describe.skipIf(!uri)("membership plans and application review (integration)", (
     expect(submitted.body.status).toBe("submitted");
     expect(submitted.body.plan.priceMinor).toBe(1000);
     expect(submitted.body.answers.phone).toBe("+966500000000");
-    expect((await lastEmail("alice@example.test")).subject).toBe("We received your membership application");
+    const receipt = await lastEmail("alice@example.test");
+    expect(receipt.subject).toBe("We received your membership application");
+    expect(receipt.text).toMatch(/Fee paid: SAR\s?[\d.,]+\. The fee is not refunded/);
 
     // Locked while under review.
     await send(alice, "put", "/account/application", { version: submitted.body.version, planId, answers: complete(own.body.id) }).expect(409);
@@ -299,15 +301,51 @@ describe.skipIf(!uri)("membership plans and application review (integration)", (
     expect(sent.body.payment.amountMinor).toBe(proratedFee(PLAN.priceMinor, clock.now()).amountMinor);
     const id = sent.body.id as string;
 
-    const refused = await send(admin, "post", `/admin/applications/${id}/approve`, { version: sent.body.version }).expect(400);
+    // The donation (Article 10: at least SAR 100,000) must be recorded before approval.
+    const noGift = await send(admin, "post", `/admin/applications/${id}/approve`, { version: sent.body.version, meetingConfirmed: true }).expect(400);
+    expect(noGift.body.error.fields).toEqual({ donation: ["donation_required"] });
+    const gift = { version: sent.body.version, amountMinor: 10_000_000, receivedOn: "2026-11-20", reference: "TRX-123" };
+    await send(editor, "post", `/admin/applications/${id}/donation`, gift).expect(403);
+    await send(admin, "post", `/admin/applications/${id}/donation`, { ...gift, amountMinor: 9_999_999 }).expect(400);
+    const recorded = await send(admin, "post", `/admin/applications/${id}/donation`, gift).expect(200);
+    expect(recorded.body.donation).toMatchObject({ amountMinor: 10_000_000, receivedOn: "2026-11-20", reference: "TRX-123" });
+    await send(admin, "post", `/admin/applications/${id}/donation`, gift).expect(409);
+    expect(await AuditEvent.countDocuments({ action: "application.donation_recorded", targetId: id })).toBe(1);
+
+    const refused = await send(admin, "post", `/admin/applications/${id}/approve`, { version: recorded.body.version }).expect(400);
     expect(refused.body.error.fields).toEqual({ meetingConfirmed: ["meeting"] });
     expect((await dana.get("/api/v1/account/membership").expect(200)).body.membership).toBeNull();
 
-    await send(admin, "post", `/admin/applications/${id}/approve`, { version: sent.body.version, meetingConfirmed: true }).expect(200);
+    await send(admin, "post", `/admin/applications/${id}/approve`, { version: recorded.body.version, meetingConfirmed: true }).expect(200);
     expect((await dana.get("/api/v1/account/membership").expect(200)).body.membership).toMatchObject({ status: "active", test: true });
     expect(await PaymentOrder.countDocuments({ applicationId: id })).toBe(1);
     const logged = await AuditEvent.findOne({ action: "application.approved", targetId: id }).lean();
     expect(logged?.meta).toMatchObject({ meetingConfirmed: true });
+  });
+
+  it("asks for the new year's fee when an application paid last year is approved this year", async () => {
+    const fay = await account("fay@example.test", "member");
+    const own = await fay.post("/api/v1/account/photo").set("Origin", ORIGIN).set("Content-Type", "image/jpeg").send(await photo()).expect(201);
+    const saved = await send(fay, "put", "/account/application", { version: -1, planId, answers: { ...EMPTY_ANSWERS, ...complete(own.body.id) } }).expect(200);
+    const sent = await pay(fay, saved.body.version).expect(200);
+    // As if paid on 20 December last year (Riyadh time).
+    const lastYear = new Date(Date.UTC(clock.now().getUTCFullYear() - 1, 11, 20, 9));
+    await Application.updateOne({ _id: sent.body.id }, { $set: { "payment.paidAt": lastYear } });
+
+    const approved = await send(admin, "post", `/admin/applications/${sent.body.id as string}/approve`, { version: sent.body.version }).expect(200);
+    expect(approved.body).toMatchObject({ status: "approved", canPay: true });
+    expect((await fay.get("/api/v1/account/membership").expect(200)).body.membership).toBeNull();
+    expect((await lastEmail("fay@example.test")).text).toContain("new year's fee");
+    const mine = (await fay.get("/api/v1/account/application").expect(200)).body.application;
+    expect(mine.due).toEqual({ ...proratedFee(mine.plan.priceMinor as number, clock.now()), currency: "SAR" });
+
+    const paid = await pay(fay, mine.version as number).expect(200);
+    expect(paid.body).toMatchObject({ canPay: false, due: null });
+    const membership = (await fay.get("/api/v1/account/membership").expect(200)).body;
+    expect(membership.membership).toMatchObject({ status: "active", startsOn: paid.body.payment.paidAt.slice(0, 10) });
+    expect(membership.payments).toHaveLength(2);
+    expect(await PaymentOrder.countDocuments({ applicationId: sent.body.id })).toBe(2);
+    await pay(fay, paid.body.version as number).expect(409);
   });
 
   it("lets a rejected applicant reapply only after six months, keeping the history", async () => {

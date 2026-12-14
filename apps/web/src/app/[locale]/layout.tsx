@@ -61,7 +61,7 @@ export default async function LocaleRootLayout({
       <body>
         {/* Marks JS availability (reveal animations never hide content without it) and, once per
             session with motion allowed, arms the public intro gate before first paint. */}
-        <Script id="js-flag" strategy="beforeInteractive">{"var d=document.documentElement;d.classList.add('js');try{if(!sessionStorage.getItem('as-intro-seen')&&!matchMedia('(prefers-reduced-motion: reduce)').matches)d.classList.add('intro')}catch(e){}"}</Script>
+        <Script id="js-flag" strategy="beforeInteractive">{"var d=document.documentElement;d.classList.add('js');try{if(/[?&]intro(=|&|$)/.test(location.search))sessionStorage.removeItem('as-intro-seen');if(!sessionStorage.getItem('as-intro-seen')&&!matchMedia('(prefers-reduced-motion: reduce)').matches)d.classList.add('intro')}catch(e){}"}</Script>
         <a className="skip-link" href="#main">
           {dict.a11y.skipToContent}
         </a>

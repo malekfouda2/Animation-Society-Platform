@@ -6,6 +6,7 @@ import { PageHero } from "@/components/sections/PageHero";
 import page from "@/components/sections/page.module.css";
 import { BrandIcon } from "@/components/ui/BrandIcon";
 import { StatusNote } from "@/components/ui/StatusNote";
+import { VIDEOS } from "@/config/artwork";
 import { getDictionary } from "@/i18n";
 import { resolveLocale } from "@/i18n/locale-params";
 import { pageMetadata } from "@/i18n/metadata";
@@ -43,7 +44,7 @@ export default async function AboutPage({ params }: { params: Params }) {
 
   return (
     <>
-      <PageHero title={a.title} lead={a.lead} tone="green" />
+      <PageHero title={a.title} lead={a.lead} tone="green" film={VIDEOS.intro[locale]} />
       <nav className={styles.strip} aria-label={dict.a11y.onThisPage}>
         <ol className={`container ${styles.stripList}`}>
           {toc.map(([id, label], i) => (

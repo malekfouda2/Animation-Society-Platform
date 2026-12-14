@@ -10,9 +10,10 @@ export type EmailTemplate =
   | { template: "reset_password"; vars: { name: string; link: string } }
   | { template: "staff_invite"; vars: { name: string; link: string; role: "admin" | "editor" } }
   | { template: "password_changed"; vars: { name: string; resetLink: string } }
-  | { template: "application_received"; vars: { name: string; link: string; resubmitted: boolean } }
+  | { template: "application_received"; vars: { name: string; link: string; resubmitted: boolean; amount?: string } }
   | { template: "application_changes"; vars: { name: string; link: string; message: string } }
-  | { template: "application_approved"; vars: { name: string; link: string } }
+  | { template: "application_approved"; vars: { name: string; link: string; payNewYear: boolean } }
+  | { template: "membership_active"; vars: { name: string; link: string } }
   | { template: "application_rejected"; vars: { name: string; link: string; reason: string } }
   | { template: "membership_expiry"; vars: { name: string; link: string; endsOn: string; days: number } }
   | { template: "contact_received"; vars: { name: string; email: string; subject: string; message: string; locale: Locale } };
@@ -54,8 +55,8 @@ function render(locale: Locale, t: EmailTemplate): Render {
         : { subject: "Your password was changed", body: `Hello ${t.vars.name},\n\nYour account password was changed and other devices were signed out.\nIf this wasn't you, reset it now: ${t.vars.resetLink}` };
     case "application_received":
       return ar
-        ? { subject: t.vars.resubmitted ? "وصلنا طلبك المعدّل" : "وصلنا طلب العضوية", body: `مرحبًا ${t.vars.name}،\n\n${t.vars.resubmitted ? "وصلنا طلبك بعد التعديل، وعاد إلى المراجعة." : "وصلنا طلب عضويتك وهو الآن قيد المراجعة."} سنراسلك عند صدور القرار أو إن احتجنا إلى تعديل.\n\nتابع حالة طلبك: ${t.vars.link}` }
-        : { subject: t.vars.resubmitted ? "We received your updated application" : "We received your membership application", body: `Hello ${t.vars.name},\n\n${t.vars.resubmitted ? "Your updated application is back under review." : "Your membership application is now under review."} We'll email you when there's a decision, or if anything needs changing.\n\nFollow your application: ${t.vars.link}` };
+        ? { subject: t.vars.resubmitted ? "وصلنا طلبك المعدّل" : "وصلنا طلب العضوية", body: `مرحبًا ${t.vars.name}،\n\n${t.vars.resubmitted ? "وصلنا طلبك بعد التعديل، وعاد إلى المراجعة." : "وصلنا طلب عضويتك وهو الآن قيد المراجعة."} سنراسلك عند صدور القرار أو إن احتجنا إلى تعديل.\n\nتابع حالة طلبك: ${t.vars.link}${t.vars.amount ? `\n\nدُفعت رسوم الطلب: ${t.vars.amount}. لا تُسترد الرسوم إذا رُفض الطلب.` : ""}` }
+        : { subject: t.vars.resubmitted ? "We received your updated application" : "We received your membership application", body: `Hello ${t.vars.name},\n\n${t.vars.resubmitted ? "Your updated application is back under review." : "Your membership application is now under review."} We'll email you when there's a decision, or if anything needs changing.\n\nFollow your application: ${t.vars.link}${t.vars.amount ? `\n\nFee paid: ${t.vars.amount}. The fee is not refunded if the application is rejected.` : ""}` };
     case "application_changes":
       // The staff message is quoted as data on its own lines.
       return ar
@@ -63,8 +64,12 @@ function render(locale: Locale, t: EmailTemplate): Render {
         : { subject: "Your membership application needs changes", body: `Hello ${t.vars.name},\n\nThe Society's team reviewed your application and needs a few changes:\n\n${t.vars.message}\n\nUpdate and resubmit it here: ${t.vars.link}` };
     case "application_approved":
       return ar
-        ? { subject: "تم قبول طلب عضويتك", body: `مرحبًا ${t.vars.name}،\n\nيسعدنا إبلاغك بقبول طلب عضويتك. عضويتك الآن سارية، ويمكنك تنزيل بطاقتك.\n\nعضويتك: ${t.vars.link}` }
-        : { subject: "Your membership application is approved", body: `Hello ${t.vars.name},\n\nWe're glad to tell you your membership application is approved. Your membership is now active, and you can download your card.\n\nYour membership: ${t.vars.link}` };
+        ? { subject: "تم قبول طلب عضويتك", body: `مرحبًا ${t.vars.name}،\n\nيسعدنا إبلاغك بقبول طلب عضويتك. ${t.vars.payNewYear ? "دُفعت رسومك عن سنة مالية انتهت، فادفع رسوم السنة الجديدة لتبدأ عضويتك." : "عضويتك الآن سارية، ويمكنك تنزيل بطاقتك."}\n\n${t.vars.payNewYear ? "تفاصيل طلبك" : "عضويتك"}: ${t.vars.link}` }
+        : { subject: "Your membership application is approved", body: `Hello ${t.vars.name},\n\nWe're glad to tell you your membership application is approved. ${t.vars.payNewYear ? "Your fee covered a financial year that has now ended, so pay the new year's fee to start your membership." : "Your membership is now active, and you can download your card."}\n\n${t.vars.payNewYear ? "Your application" : "Your membership"}: ${t.vars.link}` };
+    case "membership_active":
+      return ar
+        ? { subject: "عضويتك سارية الآن", body: `مرحبًا ${t.vars.name}،\n\nتأكد دفعك وأصبحت عضويتك سارية، ويمكنك تنزيل بطاقتك.\n\nعضويتك: ${t.vars.link}` }
+        : { subject: "Your membership is active", body: `Hello ${t.vars.name},\n\nYour payment is confirmed and your membership is now active. You can download your card.\n\nYour membership: ${t.vars.link}` };
     case "application_rejected":
       return ar
         ? { subject: "قرار طلب العضوية", body: `مرحبًا ${t.vars.name}،\n\nراجع فريق الجمعية طلبك، ونأسف لإبلاغك بعدم قبوله.\n\nالسبب:\n${t.vars.reason}\n\nلا تُسترد رسوم الطلب عند الرفض. يمكنك التقديم مجددًا بعد ستة أشهر من تاريخ هذا القرار مع سداد الرسوم مرة أخرى.\n\nتفاصيل طلبك: ${t.vars.link}\nللاستفسار، تواصل معنا عبر صفحة التواصل في الموقع.` }

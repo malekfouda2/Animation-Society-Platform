@@ -4,7 +4,8 @@ import { NO_RULES, PLAN_LIMITS, adminPlanSchema, type AdminPlan, type Locale, ty
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useState } from "react";
 import content from "@/components/admin/content.module.css";
-import type { MembershipDict } from "@/i18n/types";
+import { useReauth } from "@/components/auth/Reauth";
+import type { MembershipDict, ReauthDict } from "@/i18n/types";
 import { callApi } from "@/lib/client-api";
 import styles from "./membership.module.css";
 
@@ -21,8 +22,9 @@ function toMinor(v: string): number | null {
 }
 
 /** Pattern 3, Form: one plan, both languages side by side. */
-export function PlanEditor({ locale, dict, plan }: { locale: Locale; dict: MembershipDict; plan: AdminPlan | null }) {
+export function PlanEditor({ locale, dict, plan, reauth }: { locale: Locale; dict: MembershipDict; plan: AdminPlan | null; reauth: ReauthDict }) {
   const p = dict.admin.plans;
+  const { guard, prompt } = useReauth(reauth);
   const router = useRouter();
   const [key, setKey] = useState(plan?.key ?? "");
   const [name, setName] = useState<Pair>(plan?.name ?? { ar: "", en: "" });
@@ -67,8 +69,9 @@ export function PlanEditor({ locale, dict, plan }: { locale: Locale; dict: Membe
 
     const fields = { name, summary, eligibility, priceMinor: minor ?? 0, currency: "SAR" as const, durationMonths: months, enabled, sortOrder: Math.max(0, Math.min(100, Math.trunc(Number(order) || 0))), rules };
     setBusy(true);
-    const res = plan ? await callApi("PATCH", `/admin/plans/${plan.id}`, { ...fields, version }) : await callApi("POST", "/admin/plans", { ...fields, key: key.trim() });
+    const res = await guard(() => (plan ? callApi("PATCH", `/admin/plans/${plan.id}`, { ...fields, version }) : callApi("POST", "/admin/plans", { ...fields, key: key.trim() })));
     setBusy(false);
+    if (!res) return;
     if (!res.ok) {
       const fe: Record<string, ErrorKey> = {};
       for (const [k, v] of Object.entries(res.fields)) fe[k] = (v[0] && v[0] in dict.errors ? v[0] : "failed") as ErrorKey;
@@ -207,6 +210,7 @@ export function PlanEditor({ locale, dict, plan }: { locale: Locale; dict: Membe
         <span className={content.spacer} />
         {message ? <p className={content.message} data-tone={message.tone} role={message.tone === "error" ? "alert" : "status"}>{message.text}</p> : null}
       </div>
+      {prompt}
     </form>
   );
 }
